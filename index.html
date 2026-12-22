@@ -4,6 +4,7 @@
 nav{position:fixed;top:max(14px,env(safe-area-inset-top));right:16px;display:flex;gap:7px;z-index:3}nav button{display:grid;place-items:center;padding:0;width:44px;border-radius:50%;backdrop-filter:blur(10px)}svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#badge{position:fixed;top:24px;left:4%;display:flex;align-items:center;gap:10px;font:900 italic 18px Arial;letter-spacing:-1px}#badge svg{color:#ffad59;width:27px;height:27px}small,.tag{font:bold 11px monospace;letter-spacing:2px;color:#ffbc83;text-transform:uppercase}.tag{display:inline-flex;align-items:center;gap:12px}.tag:before,.tag:after{content:'';width:26px;height:1px;background:currentColor}
 main{position:fixed;inset:0;overflow:auto;display:flex;text-align:center;padding:72px 16px 30px;background:#05041baa;backdrop-filter:blur(7px)}main.home{background:linear-gradient(90deg,#09081a99,transparent 36%,transparent 66%,#09081a33);backdrop-filter:none}section{margin:auto;width:min(410px,100%);border:1px solid #ffffff25;background:linear-gradient(145deg,#222240f7,#0b0a21fa);padding:26px;border-radius:26px;box-shadow:0 16px 80px #04031990}.home section{border:none;background:none;box-shadow:none;padding:0;width:min(370px,100%)}h1{font:1000 clamp(68px,16vw,134px)/.98 Arial,sans-serif;letter-spacing:-.052em;transform:skew(-12deg) scaleX(1.04);margin:10px -50vw 12px;text-shadow:0 5px #312344,0 8px 48px #170526;-webkit-text-stroke:.015em}h1 i{font-style:normal;color:#ff9456}h2{font-size:30px;letter-spacing:-1px;margin:12px 0}p{color:#d8d8ec;font-size:14px;line-height:1.55}.home p{margin:0 0 clamp(42px,11vh,106px);color:white;text-shadow:0 1px 5px #090719;font-weight:600}.row{display:flex;gap:8px;margin:10px 0}.row>*{flex:1}.switch{padding:5px;border:1px solid #ffffff36;background:#0e1028ee;border-radius:18px}.switch button{background:none;border:none;color:#b9bbd1;font-size:14px}.switch .on{background:#373850;color:white;box-shadow:0 2px 6px #0004}.primary{background:linear-gradient(115deg,#ffd082,#ff8551);color:#271326;border:0;width:100%;font-size:18px;min-height:56px;box-shadow:0 5px 30px #fc562537}.minor{background:transparent;border:0;font-size:14px;color:#f8eaff;margin-top:6px}.home .minor{text-shadow:0 2px 4px #000}.skin canvas{width:60px;margin:auto}.skin{font-size:12px;line-height:1.6}.list{overflow:auto;max-height:46dvh}.list button{width:100%;margin-bottom:5px;text-align:left;font-size:14px}.list small{display:block;letter-spacing:1px;margin-top:5px}.help{text-align:left}.help b{color:#ffbd7d}.big{font-size:48px;font-weight:900;letter-spacing:-2px}progress{width:100%;accent-color:#ffae63}input{width:55%;accent-color:#ff9753}label{display:flex;justify-content:space-between;margin:20px auto;font-size:14px} [hidden]{display:none!important}
 @media(max-height:560px){main{padding:14px 12px}h1{font-size:60px;margin:3px -40vw}.home p{margin-bottom:12px}.home section{width:300px}section{padding:16px}.primary{min-height:44px}.row{margin:5px 0}.minor{margin:0}nav{right:6px;top:6px;flex-direction:column}#badge{display:none}main:not(.home){padding-inline:52px}}
+.band{margin:12px 0}.member{display:flex;align-items:center;width:100%;padding:4px 10px;gap:7px;font-size:13px;margin:4px 0}.member span:last-child{margin-left:auto;font-size:11px}.member:disabled{cursor:default}.member canvas{width:35px}form input,details input{font:16px system-ui;min-width:0;background:#101029;padding:10px;border:1px solid #ffffff36;color:white;border-radius:12px}details input{width:100%}summary{cursor:pointer;font-size:13px;color:#cac4ef}.home section{max-width:90vw}.home .row button{white-space:nowrap}main:not(.home) section{max-height:calc(100dvh - 106px);overflow:auto}@media(max-height:560px){main:not(.home) section{max-height:calc(100dvh - 28px)}.home p{margin-bottom:4px}}
 </style>
 <canvas id="stage"></canvas><div id="badge"><svg viewBox="0 0 24 24"><path d="M2 9v6m5-10v14m5-17v20m5-16v12m5-9v6"/></svg>RUNSIC</div><nav></nav><main><section></section></main>
 <script>
@@ -90,8 +91,8 @@ for(let i=0;i<78;i++){
  worlds.push({s,bpm,m,title:originals[s].split('|')[j],key:60+[0,2,-3,5,-5,4,-2,3][(j+s)%8],prog:['0534','0354','5140','0345','5034','1450','4305'][(j+s)%7]})
 }
 function score(id,level){
- const w=worlds[id],{s,bpm}=w,style=styles[s],R=rng(509+id*173),B=60/bpm,E=[],tracks=[[],[]],meter=id===19?3:4,minor=[3,4,5,10,11].includes(s)||[0,3,4,5,8].includes(id),scale=minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11],pitch=n=>w.key+scale[(n+70)%7]+12*Math.floor(n/7)
- function add(b,n,d,ch,vol=.14){if(b>=bpm||b<0)return;let e={t:b*B,n,d:Math.min(d*B,60-b*B),ch,vol};E.push(e);if(ch<2)tracks[ch].push(e)}
+ const w=worlds[id],{s,bpm}=w,style=styles[s],R=rng(509+id*173),B=60/bpm,E=[],tracks=[[],[],[],[]],meter=id===19?3:4,minor=[3,4,5,10,11].includes(s)||[0,3,4,5,8].includes(id),scale=minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11],pitch=n=>w.key+scale[(n+70)%7]+12*Math.floor(n/7)
+ function add(b,n,d,ch,vol=.14){if(b>=bpm||b<0)return;let e={t:b*B,n,d:Math.min(d*B,60-b*B),ch,vol};E.push(e);if(ch<3||ch===4)tracks[ch===4?3:ch].push(e)}
  if(!w.m)for(let {beat,n,duration} of w.events)if(beat<bpm-2)add(beat,n,duration*.92,0)
  let prev=0
  for(let b=0;b<bpm;b+=meter){
@@ -120,18 +121,18 @@ function score(id,level){
  if(k%2||level>=14||section%2)add(t,2,.14,5,.042)
  }
  if((s===9&&k%2)||(s===6&&[0,3,6].includes(k))||(![9,6].includes(s)&&(!k||level>25&&k===5)))for(let n of tri.slice(0,3))add(t,n-12,[6,9].includes(s)?.24:2.8,3,.054)
- if((level>=8||section%3===2)&&k%2)add(t,tri[(bar+(k>>1))%4]+12,.35,4,.048)
+ if((players===4||level>=8||section%3===2)&&k%2)add(t,tri[(bar+(k>>1))%4]+12,.35,4,.048)
  if(level>=45&&phase===3&&k%2===0)add(t,tri[3-(k>>1)],.65,6,.067)
  if(level>=70&&s&&k===7)add(t+.25,2,.1,5,.034)
  }
  }
  if(!w.m)add(bpm-2,w.root,2,0)
- for(let ch=0;ch<2;ch++){
+ for(let ch=0;ch<Math.max(2,players);ch++){
  let arr=tracks[ch],limit=.94-.53*diff()
  for(let i=0,l=arr.length;i<l;i++){
  let u=arr[i],end=arr[i+1]?.t??59.8,gap=end-u.t
  if(gap>limit&&end<59.9){let div=Math.min(6,Math.ceil(gap/limit))
- for(let m=1;m<div;m++)add((u.t+m*gap/div)/B,u.n+((m%2)?(u.n>71?-12:7):0),.32,ch,.085)}
+ for(let m=1;m<div;m++)add((u.t+m*gap/div)/B,u.n+((m%2)?(u.n>71?-12:7):0),.32,ch===3?4:ch,.085)}
  }
  arr.sort((a,b)=>a.t-b.t)
  }
@@ -153,7 +154,7 @@ function audio(){
 function mix(){if(buses)buses.forEach(b=>b.disconnect());buses=volumes.map((v,i)=>{let g=ac.createGain();g.gain.value=v;g.connect(master);if(i<2||i===3)g.connect(verb);return g})}
 function sound(e,t,boost=1){
  if(!ac||mute)return
- let {ch,n,d,vol}=e,k=[song.style[3],song.style[4],'Bajo','Coro','Arpa','Kit','Flauta'][ch],dr=ch===5,ss=['Flauta','Metal','Coro','Órgano','Sinte'].includes(k)
+ let {ch,n,d,vol}=e,k=[song.style[3],song.style[4],'Bajo','Coro',online&&players===4?fourth():'Arpa','Kit','Flauta'][ch],dr=ch===5,ss=['Flauta','Metal','Coro','Órgano','Sinte'].includes(k)
  let out=buses[[0,1,2,3,3,4,3][ch]],g=ac.createGain(),p=ac.createStereoPanner()
  p.pan.value=[-.31,.34,0,.07,-.45,0,.46][ch];g.connect(p).connect(out)
  let a=dr?.002:k==='Coro'?.12:ss?.023:.006,D=dr?[.29,.17,.055][n]:Math.max(a+.05,d)+ (ss?.14:ch===2?.07:.32),v=vol*boost
@@ -170,7 +171,7 @@ function sound(e,t,boost=1){
  if(['Coro','Sinte','Guitarra'].includes(k))osc(hz,.36,9)
 }
 function cue(n,strong=false){[0,7,12,...(strong?[16,19,24]:[])].forEach((q,i)=>sound({ch:4,n:n+q,d:strong?1.6:.83,vol:.135},ac.currentTime+i*.088))}
-let level=1,players=1,order=[],song,lanes=[],time=0,origin=0,zero,cursor,state='home',scoreTotal=0,lives=3,practice=false,chosen=[0,1],record=0,awards=[],saved=[0,0],mark=0,flash=0,notice='',turns=[],decks=[],zones=[],now=0
+let level=1,players=1,order=[],song,lanes=[],time=0,origin=0,zero,cursor,state='home',scoreTotal=0,lives=3,practice=false,chosen=[0,1,2,0],record=0,awards=[],saved=[0,0],mark=0,flash=0,notice='',turns=[],decks=[],zones=[],now=0
 try{record=+localStorage.getItem('hex-beta-record')||0;awards=JSON.parse(localStorage.getItem('hex-perfects')||'[]').filter(i=>worlds[i])}catch{}
 function grant(i){let name=worlds[i].title;if(!skins.some(x=>x.name===name))skins.push({name,hex:'hsl('+i*137%360+' 90% 72%)'})}
 awards.forEach(grant)
@@ -222,7 +223,7 @@ function press(L){
    L.v=8/L.f;L.autoUntil=time+.14
  }else return
  let n=L.T.find(e=>e.t>=time)?.n||60
- sound({ch:L.i,n:airborne?n:n-12,d:airborne?.32:.2,vol:airborne?.108:.074},ac.currentTime)
+ sound({ch:L.i===3?4:L.i,n:airborne?n:n-12,d:airborne?.32:.2,vol:airborne?.108:.074},ac.currentTime)
 }
 function drop(L){if(state==='play'){L.held=false;L.down=true;L.v=-13;L.deck=false}}
 function step(L,t,dt,testing=false){
@@ -257,7 +258,7 @@ function nav(){
  let bar=$('nav');bar.replaceChildren()
  function icon(k,label,fn){let b=button('<svg viewBox="0 0 24 24"><path d="'+icons[k]+'"/></svg>',fn);b.title=label;b.setAttribute('aria-label',label);bar.append(b)}
  if(state==='play'||state==='count')icon('pause','Pausa',pause)
- else icon('mix','Mezcla',mixer)
+ else if(!online)icon('mix','Mezcla',mixer)
  icon(mute?'off':'audio','Sonido',()=>{mute=!mute;if(ac)master.gain.value=mute?0:.74;nav()})
  icon('full','Pantalla completa',()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()}catch{}})
  $('#badge').hidden=state==='play'||state==='count'
@@ -266,16 +267,22 @@ function stop(){if(buses)buses.forEach(b=>b.disconnect());gest.clear()}
 function screen(mode,html){stop();state=mode;box.innerHTML=html;panel.hidden=false;panel.className=mode==='home'?'home':'';panel.scrollTop=0;nav()}
 function btn(l,f,k='primary'){box.append(button(l,f,k))}
 function row(cls=''){let d=document.createElement('div');d.className='row '+cls;box.append(d);return d}
-function home(){
+function home(local=false){if(local!==true)local=false;
  screen('home','<span class="tag">100 canciones · 1 universo</span><h1>RUN<i>SIC</i></h1><p>Salta al ritmo. Construye la melodía.</p>')
+ if(!local){
+ let menu=row();menu.append(button('Local',()=>home(true),'primary'),button('Online',()=>network(),'primary'))
+ let options=row();options.append(button('♫　Canciones',catalog,'minor'),button('Cómo jugar',()=>help(home),'minor'))
+ if(record)box.insertAdjacentHTML('beforeend','<small>Récord　'+record.toLocaleString('es')+'</small>')
+ return
+ }
  let d=row('switch')
- for(let i of [1,2])d.append(button(i===1?'1 jugador':'2 jugadores',()=>{players=i;home()},players===i?'on':''))
- btn('Nueva partida　▶',()=>start())
+ for(let i of [1,2])d.append(button(i===1?'1 jugador':'2 jugadores',()=>{players=i;home(true)},players===i?'on':''))
+ btn('Nueva partida　▶',()=>start());btn('Volver',()=>home(),'minor')
  let r=row();r.append(button('♫　Canciones',catalog,'minor'),button('Cómo jugar',()=>help(home),'minor'))
  if(record)box.insertAdjacentHTML('beforeend','<small>Récord　'+record.toLocaleString('es')+'</small>')
 }
 function help(back){
- screen('help','<span class="tag">Cómo jugar</span><h2>Sigue las notas</h2><div class="help"><p><b>Toca y mantén</b> al llegar al triángulo dorado para saltar alto. Suelta antes para saltar menos. <b>Vuelve a pulsar en el aire</b> para dar un segundo salto más corto. Se recarga al aterrizar. Desliza hacia abajo para caer o bajar de plataforma.</p><p><b>J1 · W / S o espacio</b> controla la melodía arriba. <b>J2 · ↑ / ↓</b> lleva la segunda voz abajo. En móvil, toca tu mitad. Si alguien choca, paráis y reintentáis juntos.</p><p>Evita el rojo. Los trampolines verdes te impulsan. La ruta alta contiene todas las notas. A los <b>30 s</b> se guarda el progreso.</p><p>Cada jugador debe superar el <b>75 %</b> en 60 s. Si falláis el objetivo perdéis una vida. Superad el 90 % para ganar un personaje. Vidas extra al completar 5, 20, 50 y 75.</p></div>')
+ screen('help','<span class="tag">Cómo jugar</span><h2>Sigue las notas</h2><div class="help"><p><b>Toca y mantén</b> al llegar al triángulo dorado para saltar alto. Suelta antes para saltar menos. <b>Vuelve a pulsar en el aire</b> para dar un segundo salto más corto. Se recarga al aterrizar. Desliza hacia abajo para caer o bajar de plataforma.</p><p><b>J1 · W / S o espacio</b> controla la melodía arriba. <b>J2 · ↑ / ↓</b> lleva la segunda voz abajo. En móvil, toca tu mitad. Si alguien choca, paráis y reintentáis juntos.</p><p><b>Online · 2 a 4</b> Cada uno controla su pista en su dispositivo. Pulsa «Estoy listo». El anfitrión inicia y reinicia. El punto de control se activa cuando todos llegan al segundo 30.</p><p>Evita el rojo. Los trampolines verdes te impulsan. La ruta alta contiene todas las notas. A los <b>30 s</b> se guarda el progreso.</p><p>Cada jugador debe superar el <b>75 %</b> en 60 s. Si falláis el objetivo perdéis una vida. Superad el 90 % para ganar un personaje. Vidas extra al completar 5, 20, 50 y 75.</p></div>')
  btn('Entendido',back)
 }
 function mixer(){
@@ -321,21 +328,23 @@ function brief(){
 }
 function play(t,resume=false){
  audio();mix();gest.clear()
- if(!resume){origin=time=t;mark=t;flash=0;if(!t)saved=[0,0];lanes.forEach(L=>resetLane(L,t,saved[L.i]))}
- zero=ac.currentTime+2.35-t;cursor=song.E.findIndex(e=>e.t>=t);if(cursor<0)cursor=song.E.length
- for(let k=0;k<3;k++)sound({ch:4,n:60+(k===2?7:0),vol:.11,d:.12},ac.currentTime+.1+k*.75)
+ if(!resume){origin=time=t;mark=t;flash=0;if(!t)saved=lanes.map(()=>0);lanes.forEach(L=>resetLane(L,t,saved[L.i]))}
+ zero=ac.currentTime+(online?(room.at-synced())/1000:2.35)-t;cursor=song.E.findIndex(e=>e.t>=t);if(cursor<0)cursor=song.E.length
+ for(let k=0;k<3;k++)sound({ch:4,n:60+(k===2?7:0),vol:.11,d:.12},zero+t-2.25+k*.75)
  panel.hidden=true;state='count';nav()
 }
 function pause(){
  if(!['play','count'].includes(state))return
+ if(online)return halt('pause')
  screen('paused','<span class="tag">Pausa · '+Math.floor(time)+' s</span><h2>'+song.w.title+'</h2>')
  btn('Continuar',()=>play(time,true));btn('Reiniciar canción',()=>play(0),'minor');btn('Salir al inicio',home,'minor')
 }
 function crash(L){
+ if(online)return halt('crash')
  screen('dead','<span class="tag">'+(players===2?'Choque de J'+(L.i+1):'Choque')+' · '+time.toFixed(1)+' s</span><h2>'+(players===2?'Volvéis juntos':'Otro intento')+'</h2><p>Sin perder vidas · Velocidad inicial</p>')
  btn('Reintentar desde '+(time>=30?'30':'0')+' s',()=>play(time>=30?30:0));btn('Desde el principio',()=>play(0),'minor');btn('Salir',home,'minor')
 }
-function finish(){
+function finish(){if(online){transmit("done",{count:lanes[seat].count});return halt("waiting")}
  let ratio=Math.min(...lanes.map(l=>l.count/l.N.length)),ok=ratio>.75,pts=lanes.reduce((z,l)=>z+l.count*100,0),reward=ratio>.9&&!awards.includes(song.id),bonus=ok&&!practice&&[5,20,50,75].includes(level)
  if(reward){grant(song.id);awards.push(song.id);try{localStorage.setItem('hex-perfects',JSON.stringify(awards))}catch{}}
  if(!ok&&!practice)lives--
@@ -352,29 +361,35 @@ function finale(win){
  screen('final','<span class="tag">'+(win?'100 niveles superados':'Fin de partida')+'</span><h2>Puntuación final</h2><div class="big">'+scoreTotal.toLocaleString('es')+'</div><p>Récord · '+record.toLocaleString('es')+'</p>');btn('Volver al inicio',home)
 }
 const gest=new Map()
-cv.onpointerdown=e=>{if(state!=='play')return;cv.setPointerCapture(e.pointerId);let L=lanes[players===2&&e.clientY>innerHeight/2?1:0];gest.set(e.pointerId,{L,y:e.clientY});press(L)}
+cv.onpointerdown=e=>{if(state!=='play')return;cv.setPointerCapture(e.pointerId);let L=lanes[online?seat:players===2&&e.clientY>innerHeight/2?1:0];gest.set(e.pointerId,{L,y:e.clientY});press(L)}
 cv.onpointermove=e=>{let g=gest.get(e.pointerId);if(g&&e.clientY-g.y>26){drop(g.L);gest.delete(e.pointerId)}}
 cv.onpointerup=cv.onpointercancel=e=>{let g=gest.get(e.pointerId);if(g){g.L.held=false;gest.delete(e.pointerId)}}
-function key(e){let second=['ArrowUp','ArrowDown'].includes(e.code);return lanes[second&&players===2?1:0]}
+function key(e){let second=['ArrowUp','ArrowDown'].includes(e.code);return lanes[online?seat:second&&players===2?1:0]}
 onkeydown=e=>{if(e.repeat)return;if(['KeyP','Escape'].includes(e.code))return state==='paused'?play(time,true):pause()
  if(state!=='play')return
  if(['KeyW','Space','ArrowUp'].includes(e.code)){e.preventDefault();press(key(e))}
  if(['KeyS','ArrowDown'].includes(e.code))drop(key(e))}
 onkeyup=e=>{if(['KeyW','Space','ArrowUp'].includes(e.code)&&key(e))key(e).held=false}
-document.onvisibilitychange=()=>{if(document.hidden)pause()}
+document.onvisibilitychange=()=>{if(document.hidden){pause();if(online)transmit('ready',{value:false})}}
 function tick(){
+ if(online&&room?.stage==='play'&&['play','count'].includes(state)){
+ let desired=ac.currentTime+(room.at-synced())/1000-room.from
+ if(Math.abs(desired-zero)>.5)return pause()
+ zero+=clamp(desired-zero,-.00035,.00035)
+ if(state==='play')sendMove()
+ }
  if(state==='count'&&ac.currentTime>=zero+time){state='play';nav()}
  if(state!=='play')return
  let target=Math.min(60,ac.currentTime-zero)
  if(target-time>.45)return pause()
  while(cursor<song.E.length&&song.E[cursor].t<target+.105){
- let e=song.E[cursor++];sound(e,Math.max(ac.currentTime,zero+e.t),e.note?.hit===false?.22:1)
+ let e=song.E[cursor++];sound(e,Math.max(ac.currentTime,zero+e.t),online&&e.note&&e.ch!==[0,1,2,4][seat]?.88:e.note?.hit===false?.22:1)
  }
  while(time<target){
  let dt=Math.min(1/120,target-time);time+=dt
- for(let l of lanes)if(!step(l,time,dt))return crash(l)
+ for(let l of lanes)if((!online||l.i===seat)&&!step(l,time,dt))return crash(l)
  if(time>=mark+10){
- mark+=10;if(mark===30)saved=lanes.map(l=>l.count)
+ mark+=10;if(mark===30){saved=lanes.map(l=>l.count);if(online)transmit("half",{count:saved[seat]})}
  if(mark<60){flash=time;notice=mark===30?'PUNTO DE CONTROL':mark+' s  •  ¡SIGUE ASÍ!';cue((lanes[0].T.find(e=>e.t>=time)?.n||60)-12,mark%20===0||mark===30)}
  }
  }
@@ -475,12 +490,12 @@ function meterBar(x,y,w,h,progress,color,marks){
  c.restore()
 }
 function view(L,h){
- let i=L.i,col=i?'#ffcd72':'#62fff3',t=time,a=angle(t),v=speed(t),sin=Math.sin(a),cos=Math.cos(a),along=1/Math.max(Math.abs(cos)/W,Math.abs(sin)/h),across=1/Math.max(Math.abs(sin)/W,Math.abs(cos)/h)
+ let i=L.i,col=colors[i],t=time,a=angle(t),v=speed(t),sin=Math.sin(a),cos=Math.cos(a),along=1/Math.max(Math.abs(cos)/W,Math.abs(sin)/h),across=1/Math.max(Math.abs(sin)/W,Math.abs(cos)/h)
  let sx=Math.min(across*.086,along/(v*1.86),W*.074,52),u=Math.min(across*.086,sx*(players===1?1.42:1.16),56)
  let X=b=>(dist(b)-dist(t))*sx,Y=b=>-hill(b)*u
  let startX=W*.5-.275*along*cos-2.27*u*sin,startY=h*.5-.275*along*sin+2.27*u*cos
  startX=clamp(startX,u*1.5,W-u*1.5);startY=clamp(startY,Math.min(h*.36,68),h-u*1.8)
- c.save();c.translate(0,i*h);c.beginPath();c.rect(0,0,W,h);c.clip();c.drawImage(sky,0,0,W,h)
+ c.save();c.translate(0,online?0:i*h);c.beginPath();c.rect(0,0,W,h);c.clip();c.drawImage(sky,0,0,W,h)
  for(let [x,y] of stars)disc(c,(x+W-(time*9)%W)%W,y,1.3,'white')
  let area=zone(t)
  c.fillStyle=area==='Agua'?'#00549866':'#04061b38';c.fillRect(0,0,W,h)
@@ -534,11 +549,11 @@ function view(L,h){
  }
  c.fillStyle=gradient(c,83,'#06071cf5','transparent');c.fillRect(0,0,W,83)
  let pct=100*L.count/L.N.length,small=W<600
- text('J'+(i+1)+'  /  '+song.style[3+i].toUpperCase(),15,24,12,col)
+ text('J'+(i+1)+'  /  '+instruments()[i].toUpperCase(),15,24,12,col)
  text(L.count+' / '+L.N.length+'   '+pct.toFixed(1)+' %',15,44,14)
  meterBar(15,51,Math.min(175,W*.39),6,pct/100,col,[[.75,'#fff'],[.9,'#ffb545']])
  if(!small)text(song.w.title+'    ·    '+song.w.bpm+' BPM',W*.5,32,14,'white','center')
- let pos=i?W-16:W-(H<=560?64:176)
+ let pos=i&&!online?W-16:W-(H<=560?64:176)
  text(Math.ceil(60-t)+' s',pos,27,15,'white','right')
  meterBar(14,h-14,W-28,8,t/60,col,[[.5,'#ffcb71']])
  text(Math.floor(t)+' / 60 s',W/2,h-22,11,'white','center')
@@ -553,14 +568,214 @@ function view(L,h){
  }
  text(L.combo+' ×',W-15,h-22,13,col,'right')
  }
- if(state==='count'){let k=Math.max(1,Math.ceil((zero+time-ac.currentTime)/.8));text(k,W/2,h*.46,Math.min(80,h*.24),'white','center');text(players===1?'MANTÉN PARA SALTAR':i?'J2   ↑ / ↓':'J1   W / S',W/2,h*.46+28,13,col,'center')}
+ if(state==='count'){let k=Math.max(1,Math.ceil((zero+time-ac.currentTime)/.8));text(k,W/2,h*.46,Math.min(80,h*.24),'white','center');text(online||players===1?'MANTÉN PARA SALTAR':i?'J2   ↑ / ↓':'J1   W / S',W/2,h*.46+28,13,col,'center')}
  c.restore()
 }
 function frame(ms){
  now=ms/1000;tick()
- if(['count','play'].includes(state)){let h=H/players;background(W,h,song.id);for(let l of lanes)view(l,h)}
+ if(['count','play'].includes(state)){if(online){
+ let side=W>H*1.1,width=W
+ if(side)W-=Math.min(W*.185,220)+23
+ let top=side?0:Math.min(160,(W-32)/(players-1)-7)*.62+32
+ let height=H-top
+ c.fillStyle='#080820';c.fillRect(0,0,width,H)
+ background(W,height,song.id);c.save();c.translate(0,top);view(lanes[seat],height);c.restore()
+ W=width
+ if(!side){
+ c.fillStyle='#080820';c.fillRect(0,0,W,top+55)
+ text('J'+(seat+1)+' · '+instruments()[seat],14,25,14,colors[seat])
+ text(lanes[seat].count+' / '+lanes[seat].N.length+' notas',14,45,13)
+ meterBar(14,53,140,6,lanes[seat].count/lanes[seat].N.length,colors[seat],[[.75,'#fff'],[.9,'#ffb545']])
+ }
+ miniatures()
+ }else{let h=H/players;background(W,h,song.id);for(let l of lanes)view(l,h)}}
  else{background(W,H,state==='home'?-1:song?.id??-1);c.drawImage(sky,0,0,W,H);for(let [x,y] of stars)disc(c,x,y,1+Math.sin(now*2+x)*.65,'white')}
  requestAnimationFrame(frame)
 }
-home();requestAnimationFrame(frame)
+// Online rooms. Use the same host when the game is served by Node.
+const colors=['#62fff3','#ffcd72','#ef93ff','#9eff86']
+const fourth=()=>song.style.slice(3,5).includes('Arpa')?'Clavi':'Arpa'
+const instruments=()=>[song.style[3],song.style[4],'Bajo',fourth()]
+let online=false,room=null,seat=0,socket=null,session=null,heartbeat,retryTimer,latency=0,offset=0,samples=[],lastMove=0,lastSeen=0,attempt=0
+let endpoint=location.origin
+if(location.protocol==='file:'||location.hostname.endsWith('.github.io')){
+ endpoint='https://runsic-server.onrender.com'
+ try{endpoint=localStorage.runsicHost||endpoint}catch{}
+}
+const synced=()=>performance.now()+offset
+function transmit(type,data={}){
+ if(socket?.readyState===1)socket.send(JSON.stringify({type,run:room?.run,...data}))
+}
+function leave(){
+ transmit('leave');clearInterval(heartbeat);clearTimeout(retryTimer)
+ const old=socket;socket=null;old?.close()
+ session=room=null;online=false;players=1;attempt=0
+ try{sessionStorage.removeItem('runsicSession')}catch{}
+}
+function exitOnline(){leave();home()}
+function failure(msg){
+ leave();screen('offline','<span class="tag">Conexión</span><h2>Sala no disponible</h2><p></p>')
+ box.querySelector('p').textContent=msg;btn('Volver a online',()=>network());btn('Inicio',home,'minor')
+}
+function network(code=''){
+ screen('online','<span class="tag">Online · 2 a 4</span><h2>Toca en grupo</h2><p>Cada jugador interpreta una pista. Si alguien choca, todos paráis y el anfitrión reinicia.</p>')
+ btn('Crear partida',createMenu)
+ let r=row();r.append(button('Buscar partida',()=>connect({type:'list'})))
+ box.insertAdjacentHTML('beforeend','<form class="row"><input aria-label="Código de sala" placeholder="Código de 6 cifras" inputmode="numeric" maxlength="6" required pattern="[0-9]{6}"><button>Entrar</button></form>')
+ let input=box.querySelector('input');input.value=code
+ box.querySelector('form').onsubmit=e=>{e.preventDefault();connect({type:'join',code:input.value})}
+ box.insertAdjacentHTML('beforeend','<details><summary>Servidor de juego</summary><input aria-label="URL de Render" type="url"></details>')
+ let field=box.querySelector('details input');field.value=endpoint
+ field.onchange=()=>{try{let u=new URL(field.value);if(!u.hostname.endsWith('.onrender.com')||u.protocol!=='https:')throw Error()
+ endpoint=u.origin;field.value=endpoint;localStorage.runsicHost=endpoint}catch{field.value=endpoint;field.placeholder='Usa https://…onrender.com'}}
+ btn('Inicio',home,'minor')
+}
+function createMenu(){
+ screen('create','<span class="tag">Nueva sala</span><h2>¿Cuántos vais a tocar?</h2><p>Elige las plazas que vais a ocupar.</p>')
+ let size=2,d=row('switch')
+ for(let n of [2,3,4])d.append(button(n+'',()=>{size=n;[...d.children].forEach((b,j)=>b.className=j+2===size?'on':'');info()},n===2?'on':''))
+ let line=document.createElement('p');box.append(line)
+ function info(){line.textContent=['Melodía','Respuesta','Bajo','Arpegios'].slice(0,size).join(' · ')}info()
+ box.insertAdjacentHTML('beforeend','<label><input style="width:auto" type="checkbox">Mostrar en «Buscar partida»</label>')
+ btn('Crear sala',()=>connect({type:'create',size,listed:box.querySelector('input').checked}));btn('Volver',()=>network(),'minor')
+}
+function listRooms(list){
+ screen('rooms','<span class="tag">Online</span><h2>Salas abiertas</h2><div class="list"></div>')
+ if(!list.length)box.insertAdjacentHTML('beforeend','<p>Aún no hay salas públicas con plazas libres.</p>')
+ for(let x of list){
+ let b=button('',()=>{audio();transmit('join',{code:x.code})})
+ b.textContent=x.code+' · '+worlds[x.song].title+' · '+x.n+'/'+x.size;$('.list').append(b)
+ }
+ btn('Actualizar',()=>transmit('list'));btn('Volver',()=>{leave();network()},'minor')
+}
+function connect(payload){
+ if(payload.type!=='resume')audio()
+ clearTimeout(retryTimer);clearInterval(heartbeat)
+ screen('link','<span class="tag">Online</span><h2>'+(session?'Reconectando…':'Conectando…')+'</h2><p>Si el servidor está en reposo, el primer acceso puede tardar un minuto.</p>')
+ btn('Cancelar',exitOnline,'minor')
+ let ws
+ try{ws=new WebSocket(endpoint.replace(/^http/,'ws')+'/play')}catch{return failure('Comprueba la dirección del servidor.')}
+ socket=ws;lastSeen=performance.now();samples=[]
+ let hello=false
+ function ping(){if(socket===ws)transmit('ping',{t:performance.now()})}
+ heartbeat=setInterval(()=>{
+ if(performance.now()-lastSeen>12000){ws.close();return}
+ ping()
+ },2000)
+ ws.onmessage=e=>{
+ if(ws!==socket)return
+ let m=JSON.parse(e.data);lastSeen=performance.now()
+ if(m.type==='hello'){
+ if(m.protocol!==2)return failure('Actualiza la página del juego.')
+ hello=true;attempt=0;ping();for(let j=1;j<6;j++)setTimeout(ping,110*j);transmit(payload.type,payload);return
+ }
+ if(m.type==='pong'){
+ let dt=lastSeen-m.t;samples.push([dt,m.now-(m.t+lastSeen)/2])
+ if(samples.length>12)samples.shift()
+ let best=samples.reduce((x,y)=>x[0]<y[0]?x:y);offset=best[1];latency=Math.round(dt)
+ let l=$('#latency');if(l)l.textContent=latency+' ms';return
+ }
+ if(m.type==='error')return failure(m.message)
+ if(m.type==='list')return listRooms(m.list)
+ if(m.type==='seat'){
+ seat=m.i;online=true;session={type:'resume',code:m.code,token:m.token}
+ try{sessionStorage.runsicSession=JSON.stringify({...session,endpoint})}catch{}
+ }
+ if(m.type==='room')return updateRoom(m)
+ if(m.type==='move'&&room?.run===m.run&&room.stage==='play'){
+ let l=lanes[m.i];l.frames.push(m);if(l.frames.length>6)l.frames.shift()
+ if(m.count>l.count){
+ let near=l.N.find(n=>n.t>=m.t-.065)
+ if(near&&Math.abs(near.t-m.t)<.13&&Math.abs(time-m.t)<.25)sound(near.e,ac.currentTime,.55)
+ l.spark=time
+ }
+ l.count=m.count
+ }
+ }
+ ws.onclose=()=>{
+ if(ws!==socket)return
+ clearInterval(heartbeat)
+ if(++attempt>22)return failure('No se pudo conectar. Verifica la URL de Render en «Servidor de juego».')
+ if(hello&&!session)return failure('Se ha cerrado la conexión.')
+ screen('link','<h2>'+(session?'Recuperando la sala…':'Despertando el servidor…')+'</h2><p>Intento '+attempt+'</p>');btn('Cancelar',exitOnline,'minor')
+ retryTimer=setTimeout(()=>connect(session||payload),session?1300:3200)
+ }
+}
+function ready(value=true){audio();transmit('ready',{value,skin:chosen[seat]})}
+function go(value){audio();transmit('go',{value,totals:lanes.map(l=>l.N.length)})}
+function updateRoom(m){
+ room=m;players=m.connected.length;level=m.level;lives=m.lives;scoreTotal=m.points;practice=false
+ plan(m.song)
+ if(m.stage==='play'){
+ saved=m.checkpoint||[0,0,0,0]
+ for(let l of lanes){l.frames=[];l.spark=-10}
+ if(document.hidden||!ac||ac.state==='suspended'){transmit('pause');transmit('ready',{value:false});return}
+ play(m.from);return
+ }
+ const result=m.result,done=m.stage==='final',host=seat===0
+ if(result?.reward&&!awards.includes(m.song)){grant(m.song);awards.push(m.song);try{localStorage.setItem('hex-perfects',JSON.stringify(awards))}catch{}}
+ let title=done?'Fin de partida':result?(result.ok?'¡Conseguido!':'Objetivo pendiente'):m.reason||song.w.title
+ screen('room','<span class="tag">Sala '+m.code+'</span><h2></h2><small>Nivel '+level+' · '+lives+' ♥ · '+scoreTotal+' pts</small><div class="band"></div>')
+ box.querySelector('h2').textContent=title
+ lanes.forEach((l,i)=>{
+ let b=button('',()=>{if(i===seat&&!done){chosen[i]=(chosen[i]+1)%skins.length;ready()}},'member')
+ b.disabled=i!==seat||done
+ const sk=skins[i===seat?chosen[i]:m.skins[i]]||skins[i%3]
+ let art=creatureArt(sk),icon=art.cloneNode();icon.getContext('2d').drawImage(art,0,0);b.append(icon)
+ let status=result&&m.ready[i]?(100*result.counts[i]/result.totals[i]).toFixed(1)+' %':!m.connected[i]?'Libre / sin red':m.ready[i]?'Listo':'En sala'
+ b.insertAdjacentHTML('beforeend','<span style="color:'+colors[i]+'">J'+(i+1)+' · '+instruments()[i]+(i===seat?' (tú)':'')+'</span><span>'+status+'</span>')
+ $('.band').append(b)
+ })
+ if(done){record=Math.max(record,scoreTotal);try{localStorage.setItem('hex-beta-record',record)}catch{};btn('Volver al inicio',exitOnline);return}
+ let all=m.connected.every(Boolean)&&m.ready.every(Boolean)
+ let hint=result?(result.bonus?'¡Vida extra! ':'')+(result.reward?'Personaje desbloqueado. ':'')+(result.ok?'Todos habéis superado el 75 %.':'Cada jugador debe superar el 75 %.'):(song.w.bpm+' BPM · '+song.w.title+'<br>Toca tu personaje para cambiarlo. Doble salto con dos toques. Desliza para bajar.')
+ box.insertAdjacentHTML('beforeend','<p>'+hint+'<br>'+(host?'Eres el anfitrión':'J1 dirige la partida')+' · <span id="latency">'+latency+' ms</span></p>')
+ if(!m.ready[seat])btn('Estoy listo',()=>ready())
+ else if(host&&all){
+ if(result?.ok)btn('Siguiente canción',()=>go('next'))
+ else btn(result?'Repetir canción':m.from?'Reintentar desde 30 s':m.reason?'Reiniciar juntos':'Comenzar partida',()=>go('retry'))
+ if(m.from||result?.ok)btn('Repetir desde el inicio',()=>go('restart'),'minor')
+ }else {box.insertAdjacentHTML('beforeend','<small>'+(host?'Esperando al grupo…':'Esperando al anfitrión…')+'</small><br>');btn('Quitar listo',()=>ready(false),'minor')}
+ if(!m.connected.every(Boolean))btn('Invitar',async e=>{
+ const url=endpoint+'/?room='+m.code
+ try{await navigator.clipboard.writeText(url);e.target.textContent='Enlace copiado'}catch{prompt('Comparte este enlace',url)}
+ },'minor')
+ btn(host?'Cerrar sala':'Salir',exitOnline,'minor')
+}
+function halt(type){
+ transmit(type);screen('pending','<span class="tag">Online</span><h2>'+(type==='done'?'Esperando resultados…':'Parando al grupo…')+'</h2>');btn('Salir',exitOnline,'minor')
+}
+function sendMove(){
+ if(performance.now()-lastMove<50)return
+ let l=lanes[seat];lastMove=performance.now()
+ transmit('move',{z:l.z,t:time,count:l.count})
+}
+function miniatures(){
+ const side=W>H*1.1,w=side?Math.min(W*.185,220):Math.min(160,(W-32)/(players-1)-7),h=Math.min(w*.62,H*.207)
+ let k=0
+ for(let l of lanes)if(l.i!==seat){
+ let t=time-.105,a=l.frames[0],b=l.frames.at(-1),i=l.i
+ for(let f of l.frames){if(f.t<=t)a=f;else{b=f;break}}
+ let z=a?a.z+(b.z-a.z)*clamp((t-a.t)/(b.t-a.t||1)):0
+ let col=colors[i],x=side?W-w-12:W-12-(k+1)*w-k*7,y=side?70+k*(h+7):74;k++
+ c.save();c.translate(x,y);c.beginPath();c.roundRect(0,0,w,h,10);c.clip();c.fillStyle='#080820ef';c.fillRect(0,0,w,h)
+ if(time-l.spark<.18){c.fillStyle=col+'42';c.fillRect(0,0,w,h)}
+ let u=h*.104,base=h*.83
+ text('J'+(i+1)+' '+instruments()[i],6,13,w<117?9:11,col)
+ text(Math.floor(100*l.count/l.N.length)+'%',w-6,13,10,'white','right')
+ for(let j=0;j<5;j++)path(c,[[0,base-j*u*.76],[w,base-j*u*.76]],null,j?col+'33':col)
+ for(let n of l.N)if(n.t>t&&n.t<t+2)disc(c,w*(.19+(n.t-t)*.48),base-(n.z+.5)*u,2,col)
+ for(let o of l.H)if(o.t>t&&o.t<t+2){c.fillStyle=o.h.pad?'#4effb4':'#ff5169';c.fillRect(w*(.19+(o.t-t)*.48),base-(o.h.air?2.45:1.2)*u,u,u)}
+ let r=Math.min(w*.095,h*.14);c.drawImage(creatureArt(skins[room.skins[i]]||skins[i%3]),w*.19-r,base-2*r-u*z,r*2,r*2)
+ c.fillStyle=col;c.fillRect(0,h-3,w*l.count/l.N.length,3);c.restore()
+ }
+}
+
+let invite=new URLSearchParams(location.search).get('room'),previous
+try{previous=JSON.parse(sessionStorage.runsicSession)}catch{}
+if(previous&&previous.endpoint===endpoint&&(!invite||invite===previous.code)){
+ session=previous;connect(previous)
+}else if(/^\d{6}$/.test(invite))network(invite)
+else home()
+requestAnimationFrame(frame)
 </script></html>
