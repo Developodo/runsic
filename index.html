@@ -599,8 +599,8 @@ const instruments=()=>[song.style[3],song.style[4],'Bajo',fourth()]
 let online=false,room=null,seat=0,socket=null,session=null,heartbeat,retryTimer,latency=0,offset=0,samples=[],lastMove=0,lastSeen=0,attempt=0
 let endpoint=location.origin
 if(location.protocol==='file:'||location.hostname.endsWith('.github.io')){
- endpoint='https://runsic-server.onrender.com'
- try{endpoint=localStorage.runsicHost||endpoint}catch{}
+ endpoint='https://runsic.onrender.com'
+ try{if(localStorage.runsicHost==='https://runsic-server.onrender.com')localStorage.removeItem('runsicHost');endpoint=localStorage.runsicHost||endpoint}catch{}
 }
 const synced=()=>performance.now()+offset
 function transmit(type,data={}){
