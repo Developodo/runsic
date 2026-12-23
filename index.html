@@ -246,7 +246,7 @@ function step(L,t,dt,testing=false){
  let n=L.N[L.index++]
  if(Math.abs(L.z-n.z)<1.17||n.alt&&L.z<.75){
  n.hit=true;L.count++;L.combo++
- if(!testing){sound({...n.e,d:n.e.d*1.35},ac.currentTime,1.2);L.fx.push({t,z:L.z,n:n.n})}
+ if(!testing){if(!online)sound({...n.e,d:n.e.d*1.35},ac.currentTime,1.2);L.fx.push({t,z:L.z,n:n.n})}
  }else L.combo=0
  }
  return true
@@ -282,7 +282,7 @@ function home(local=false){if(local!==true)local=false;
  if(record)box.insertAdjacentHTML('beforeend','<small>Récord　'+record.toLocaleString('es')+'</small>')
 }
 function help(back){
- screen('help','<span class="tag">Cómo jugar</span><h2>Sigue las notas</h2><div class="help"><p><b>Toca y mantén</b> al llegar al triángulo dorado para saltar alto. Suelta antes para saltar menos. <b>Vuelve a pulsar en el aire</b> para dar un segundo salto más corto. Se recarga al aterrizar. Desliza hacia abajo para caer o bajar de plataforma.</p><p><b>J1 · W / S o espacio</b> controla la melodía arriba. <b>J2 · ↑ / ↓</b> lleva la segunda voz abajo. En móvil, toca tu mitad. Si alguien choca, paráis y reintentáis juntos.</p><p><b>Online · 2 a 4</b> Cada uno controla su pista en su dispositivo. Pulsa «Estoy listo». El anfitrión inicia y reinicia. El punto de control se activa cuando todos llegan al segundo 30.</p><p>Evita el rojo. Los trampolines verdes te impulsan. La ruta alta contiene todas las notas. A los <b>30 s</b> se guarda el progreso.</p><p>Cada jugador debe superar el <b>75 %</b> en 60 s. Si falláis el objetivo perdéis una vida. Superad el 90 % para ganar un personaje. Vidas extra al completar 5, 20, 50 y 75.</p></div>')
+ screen('help','<span class="tag">Cómo jugar</span><h2>Sigue las notas</h2><div class="help"><p><b>Toca y mantén</b> al llegar al triángulo dorado para saltar alto. Suelta antes para saltar menos. <b>Vuelve a pulsar en el aire</b> para dar un segundo salto más corto. Se recarga al aterrizar. Desliza hacia abajo para caer o bajar de plataforma.</p><p><b>J1 · W / S o espacio</b> controla la melodía arriba. <b>J2 · ↑ / ↓</b> lleva la segunda voz abajo. En móvil, toca tu mitad. Si alguien choca, paráis y reintentáis juntos.</p><p><b>Online v3 · 2 a 4</b> Cada uno controla su pista en su dispositivo. Pulsa «Estoy listo». El anfitrión inicia y reinicia. El punto de control se activa cuando todos llegan al segundo 30.</p><p>Evita el rojo. Los trampolines verdes te impulsan. La ruta alta contiene todas las notas. A los <b>30 s</b> se guarda el progreso.</p><p>Cada jugador debe superar el <b>75 %</b> en 60 s. Si falláis el objetivo perdéis una vida. Superad el 90 % para ganar un personaje. Vidas extra al completar 5, 20, 50 y 75.</p></div>')
  btn('Entendido',back)
 }
 function mixer(){
@@ -329,7 +329,7 @@ function brief(){
 function play(t,resume=false){
  audio();mix();gest.clear()
  if(!resume){origin=time=t;mark=t;flash=0;if(!t)saved=lanes.map(()=>0);lanes.forEach(L=>resetLane(L,t,saved[L.i]))}
- zero=ac.currentTime+(online?(room.at-synced())/1000:2.35)-t;cursor=song.E.findIndex(e=>e.t>=t);if(cursor<0)cursor=song.E.length
+ zero=ac.currentTime-(online?audioDelay():0)+(online?(room.at-synced())/1000:2.35)-t;cursor=song.E.findIndex(e=>e.t>=t);if(cursor<0)cursor=song.E.length
  for(let k=0;k<3;k++)sound({ch:4,n:60+(k===2?7:0),vol:.11,d:.12},zero+t-2.25+k*.75)
  panel.hidden=true;state='count';nav()
 }
@@ -344,7 +344,7 @@ function crash(L){
  screen('dead','<span class="tag">'+(players===2?'Choque de J'+(L.i+1):'Choque')+' · '+time.toFixed(1)+' s</span><h2>'+(players===2?'Volvéis juntos':'Otro intento')+'</h2><p>Sin perder vidas · Velocidad inicial</p>')
  btn('Reintentar desde '+(time>=30?'30':'0')+' s',()=>play(time>=30?30:0));btn('Desde el principio',()=>play(0),'minor');btn('Salir',home,'minor')
 }
-function finish(){if(online){transmit("done",{count:lanes[seat].count});return halt("waiting")}
+function finish(){if(online)return halt('done')
  let ratio=Math.min(...lanes.map(l=>l.count/l.N.length)),ok=ratio>.75,pts=lanes.reduce((z,l)=>z+l.count*100,0),reward=ratio>.9&&!awards.includes(song.id),bonus=ok&&!practice&&[5,20,50,75].includes(level)
  if(reward){grant(song.id);awards.push(song.id);try{localStorage.setItem('hex-perfects',JSON.stringify(awards))}catch{}}
  if(!ok&&!practice)lives--
@@ -370,21 +370,39 @@ onkeydown=e=>{if(e.repeat)return;if(['KeyP','Escape'].includes(e.code))return st
  if(['KeyW','Space','ArrowUp'].includes(e.code)){e.preventDefault();press(key(e))}
  if(['KeyS','ArrowDown'].includes(e.code))drop(key(e))}
 onkeyup=e=>{if(['KeyW','Space','ArrowUp'].includes(e.code)&&key(e))key(e).held=false}
-document.onvisibilitychange=()=>{if(document.hidden){pause();if(online)transmit('ready',{value:false})}}
+document.onvisibilitychange=()=>{
+ if(!document.hidden)return
+ if(online)unavailable('hidden');else pause()
+}
 function tick(){
  if(online&&room?.stage==='play'&&['play','count'].includes(state)){
- let desired=ac.currentTime+(room.at-synced())/1000-room.from
- if(Math.abs(desired-zero)>.5)return pause()
- zero+=clamp(desired-zero,-.00035,.00035)
+ if(ac.state!=='running')return unavailable('audio')
+ const delta=synced()-room.at
+ let desired=ac.currentTime-audioDelay()-delta/1000-room.from
+ const drift=desired-zero
+ if(Math.abs(drift)>.75)return unavailable('clock')
+ zero+=clamp(drift,-.0012,.0012)
  if(state==='play')sendMove()
  }
- if(state==='count'&&ac.currentTime>=zero+time){state='play';nav()}
- if(state!=='play')return
- let target=Math.min(60,ac.currentTime-zero)
- if(target-time>.45)return pause()
- while(cursor<song.E.length&&song.E[cursor].t<target+.105){
- let e=song.E[cursor++];sound(e,Math.max(ac.currentTime,zero+e.t),online&&e.note&&e.ch!==[0,1,2,4][seat]?.88:e.note?.hit===false?.22:1)
+ const songTime=online&&room?.stage==='play'?room.from+(synced()-room.at)/1000:ac?ac.currentTime-zero:0
+ if(state==='count'&&songTime>=time){state='play';nav()}
+ if(state!=='play'&&!(online&&state==='count'))return
+ let target=Math.min(60,songTime)
+ if(target-time>(online?1.5:.45))return online?unavailable('slow'):pause()
+ const horizon=online?ac.currentTime-zero+.16:target+.105
+ while(cursor<song.E.length&&song.E[cursor].t<horizon){
+ let e=song.E[cursor++]
+ if(online&&e.t+zero<ac.currentTime-.07)continue
+ let gain=e.note?.hit===false?.22:1
+ if(online&&e.note){
+   // Play each note once on the shared timeline. Hits shape the next accent.
+   let l=lanes[[0,1,2,4].indexOf(e.ch)]
+   let active=l.i===seat?l.combo>0:time-l.spark<.95
+   gain=(active?1.22:.77)*(l.i===seat?1.05:.94)
  }
+ sound(e,Math.max(ac.currentTime,zero+e.t),gain)
+ }
+ if(state==='count')return
  while(time<target){
  let dt=Math.min(1/120,target-time);time+=dt
  for(let l of lanes)if((!online||l.i===seat)&&!step(l,time,dt))return crash(l)
@@ -568,7 +586,7 @@ function view(L,h){
  }
  text(L.combo+' ×',W-15,h-22,13,col,'right')
  }
- if(state==='count'){let k=Math.max(1,Math.ceil((zero+time-ac.currentTime)/.8));text(k,W/2,h*.46,Math.min(80,h*.24),'white','center');text(online||players===1?'MANTÉN PARA SALTAR':i?'J2   ↑ / ↓':'J1   W / S',W/2,h*.46+28,13,col,'center')}
+ if(state==='count'){let k=online?clamp(Math.ceil((room.at-synced())/1000),1,3):Math.max(1,Math.ceil((zero+time-ac.currentTime)/.8));text(k,W/2,h*.46,Math.min(80,h*.24),'white','center');text(online||players===1?'MANTÉN PARA SALTAR':i?'J2   ↑ / ↓':'J1   W / S',W/2,h*.46+28,13,col,'center')}
  c.restore()
 }
 function frame(ms){
@@ -603,13 +621,59 @@ if(location.protocol==='file:'||location.hostname.endsWith('.github.io')){
  try{if(localStorage.runsicHost==='https://runsic-server.onrender.com')localStorage.removeItem('runsicHost');endpoint=localStorage.runsicHost||endpoint}catch{}
 }
 const synced=()=>performance.now()+offset
+const audioDelay=()=>clamp((ac.outputLatency||0)+(ac.baseLatency||0),0,.35)
+let calibration=null
+function unavailable(why){
+ if(!online||!room||!room.ready[seat]||state==='pending')return
+ transmit('unavailable',{why})
+ if(['count','play','checking'].includes(state)){
+   screen('pending','<h2>Volviendo a la sala…</h2>');btn('Salir',exitOnline,'minor')
+ }
+}
+function calibrate(run){
+ room.run=run
+ const ticket=calibration={run,ws:socket,start:performance.now(),audio:ac?.currentTime,ok:false}
+ screen('checking','<span class="tag">Sala '+room.code+'</span><h2>Sincronizando</h2><p>Comprobando el audio y el reloj de cada jugador…</p>')
+ btn('Cancelar',()=>unavailable('cancel'),'minor')
+ if(document.hidden)return unavailable('hidden')
+ if(!ac)return unavailable('audio')
+ ac.resume().catch(()=>{if(ticket===calibration)unavailable('audio')})
+ for(let i=0;i<7;i++)setTimeout(()=>{
+   if(ticket===calibration&&socket===ticket.ws)transmit('ping',{t:performance.now()})
+ },i*95)
+ setTimeout(()=>{
+   if(ticket===calibration&&!ticket.ok)unavailable(ac.state==='running'?'network':'audio')
+ },6000)
+}
+function measure(m){
+ let dt=lastSeen-m.t
+ if(dt<0||dt>1500)return
+ samples.push({dt,off:m.now-(m.t+lastSeen)/2,t:m.t})
+ samples=samples.filter(x=>lastSeen-x.t<16000).slice(-20)
+ let ticket=calibration
+ let usable=ticket?samples.filter(x=>x.t>=ticket.start):samples
+ if(!usable.length)return
+ const best=usable.slice().sort((a,b)=>a.dt-b.dt).slice(0,5)
+ const median=best.map(x=>x.off).sort((a,b)=>a-b)[Math.floor(best.length/2)]
+ if(room?.stage==='play'&&!ticket){
+   // Keep the offset stable when a single packet arrives late.
+   offset+=clamp(median-offset,-3,3)
+ }else offset=median
+ latency=Math.round(dt)
+ let l=$('#latency');if(l)l.textContent=latency+' ms'
+ if(ticket&&!ticket.ok&&usable.length>=4&&state==='checking'){
+   if(document.hidden)return unavailable('hidden')
+   if(ac.state!=='running'||ac.currentTime-ticket.audio<.06)return
+   ticket.ok=true;transmit('ack',{rtt:best[0].dt})
+ }
+}
 function transmit(type,data={}){
  if(socket?.readyState===1)socket.send(JSON.stringify({type,run:room?.run,...data}))
 }
 function leave(){
  transmit('leave');clearInterval(heartbeat);clearTimeout(retryTimer)
  const old=socket;socket=null;old?.close()
- session=room=null;online=false;players=1;attempt=0
+ session=room=calibration=null;online=false;players=1;attempt=0
  try{sessionStorage.removeItem('runsicSession')}catch{}
 }
 function exitOnline(){leave();home()}
@@ -618,7 +682,7 @@ function failure(msg){
  box.querySelector('p').textContent=msg;btn('Volver a online',()=>network());btn('Inicio',home,'minor')
 }
 function network(code=''){
- screen('online','<span class="tag">Online · 2 a 4</span><h2>Toca en grupo</h2><p>Cada jugador interpreta una pista. Si alguien choca, todos paráis y el anfitrión reinicia.</p>')
+ screen('online','<span class="tag">Online v3 · 2 a 4</span><h2>Toca en grupo</h2><p>Cada jugador interpreta una pista. Si alguien choca, todos paráis y el anfitrión reinicia.</p>')
  btn('Crear partida',createMenu)
  let r=row();r.append(button('Buscar partida',()=>connect({type:'list'})))
  box.insertAdjacentHTML('beforeend','<form class="row"><input aria-label="Código de sala" placeholder="Código de 6 cifras" inputmode="numeric" maxlength="6" required pattern="[0-9]{6}"><button>Entrar</button></form>')
@@ -656,25 +720,21 @@ function connect(payload){
  let ws
  try{ws=new WebSocket(endpoint.replace(/^http/,'ws')+'/play')}catch{return failure('Comprueba la dirección del servidor.')}
  socket=ws;lastSeen=performance.now();samples=[]
- let hello=false
+ let hello=false;calibration=null
  function ping(){if(socket===ws)transmit('ping',{t:performance.now()})}
  heartbeat=setInterval(()=>{
- if(performance.now()-lastSeen>12000){ws.close();return}
+ if(performance.now()-lastSeen>(hello?15000:85000)){ws.close();return}
  ping()
  },2000)
  ws.onmessage=e=>{
  if(ws!==socket)return
  let m=JSON.parse(e.data);lastSeen=performance.now()
  if(m.type==='hello'){
- if(m.protocol!==2)return failure('Actualiza la página del juego.')
+ if(m.protocol!==3)return failure('Versiones distintas. Espera al despliegue de Render y recarga el juego en todos los dispositivos.')
  hello=true;attempt=0;ping();for(let j=1;j<6;j++)setTimeout(ping,110*j);transmit(payload.type,payload);return
  }
- if(m.type==='pong'){
- let dt=lastSeen-m.t;samples.push([dt,m.now-(m.t+lastSeen)/2])
- if(samples.length>12)samples.shift()
- let best=samples.reduce((x,y)=>x[0]<y[0]?x:y);offset=best[1];latency=Math.round(dt)
- let l=$('#latency');if(l)l.textContent=latency+' ms';return
- }
+ if(m.type==='pong')return measure(m)
+ if(m.type==='prepare'&&room&&m.run>room.run)return calibrate(m.run)
  if(m.type==='error')return failure(m.message)
  if(m.type==='list')return listRooms(m.list)
  if(m.type==='seat'){
@@ -683,17 +743,17 @@ function connect(payload){
  }
  if(m.type==='room')return updateRoom(m)
  if(m.type==='move'&&room?.run===m.run&&room.stage==='play'){
- let l=lanes[m.i];l.frames.push(m);if(l.frames.length>6)l.frames.shift()
+ let l=lanes[m.i];l.frames.push(m);if(l.frames.length>10)l.frames.shift()
  if(m.count>l.count){
- let near=l.N.find(n=>n.t>=m.t-.065)
- if(near&&Math.abs(near.t-m.t)<.13&&Math.abs(time-m.t)<.25)sound(near.e,ac.currentTime,.55)
  l.spark=time
  }
  l.count=m.count
  }
  }
- ws.onclose=()=>{
+ ws.onclose=ev=>{
  if(ws!==socket)return
+ calibration=null
+ if(ev.code===4001)return failure('La partida se abrió en otra pestaña.')
  clearInterval(heartbeat)
  if(++attempt>22)return failure('No se pudo conectar. Verifica la URL de Render en «Servidor de juego».')
  if(hello&&!session)return failure('Se ha cerrado la conexión.')
@@ -701,15 +761,31 @@ function connect(payload){
  retryTimer=setTimeout(()=>connect(session||payload),session?1300:3200)
  }
 }
-function ready(value=true){audio();transmit('ready',{value,skin:chosen[seat]})}
+async function ready(value=true){
+ const before=room
+ if(value){
+   audio()
+   try{await Promise.race([ac.resume(),new Promise(resolve=>setTimeout(resolve,1300))])}catch{}
+   if(before!==room&&before.run!==room?.run)return
+   if(document.hidden||ac.state!=='running'){
+      const hint=box.querySelector('p');if(hint)hint.textContent='Audio bloqueado. Vuelve a activar el sonido y pulsa Estoy listo.'
+      return
+   }
+   ac.onstatechange=()=>{if(online&&ac.state!=='running'&&room?.stage==='play')unavailable('audio')}
+ }
+ transmit('ready',{value,skin:chosen[seat]})
+}
 function go(value){audio();transmit('go',{value,totals:lanes.map(l=>l.N.length)})}
 function updateRoom(m){
+ calibration=null
  room=m;players=m.connected.length;level=m.level;lives=m.lives;scoreTotal=m.points;practice=false
  plan(m.song)
  if(m.stage==='play'){
  saved=m.checkpoint||[0,0,0,0]
  for(let l of lanes){l.frames=[];l.spark=-10}
- if(document.hidden||!ac||ac.state==='suspended'){transmit('pause');transmit('ready',{value:false});return}
+ if(document.hidden)return unavailable('hidden')
+ if(!ac||ac.state!=='running')return unavailable('audio')
+ if(m.at-synced()<500)return unavailable('late')
  play(m.from);return
  }
  const result=m.result,done=m.stage==='final',host=seat===0
@@ -729,11 +805,13 @@ function updateRoom(m){
  if(done){record=Math.max(record,scoreTotal);try{localStorage.setItem('hex-beta-record',record)}catch{};btn('Volver al inicio',exitOnline);return}
  let all=m.connected.every(Boolean)&&m.ready.every(Boolean)
  let hint=result?(result.bonus?'¡Vida extra! ':'')+(result.reward?'Personaje desbloqueado. ':'')+(result.ok?'Todos habéis superado el 75 %.':'Cada jugador debe superar el 75 %.'):(song.w.bpm+' BPM · '+song.w.title+'<br>Toca tu personaje para cambiarlo. Doble salto con dos toques. Desliza para bajar.')
+ const waiting=m.connected.flatMap((v,i)=>v&&!m.ready[i]?['J'+(i+1)]:[])
+ if(waiting.length)hint+='<br>Falta confirmar · '+waiting.join(', ')
  box.insertAdjacentHTML('beforeend','<p>'+hint+'<br>'+(host?'Eres el anfitrión':'J1 dirige la partida')+' · <span id="latency">'+latency+' ms</span></p>')
  if(!m.ready[seat])btn('Estoy listo',()=>ready())
  else if(host&&all){
  if(result?.ok)btn('Siguiente canción',()=>go('next'))
- else btn(result?'Repetir canción':m.from?'Reintentar desde 30 s':m.reason?'Reiniciar juntos':'Comenzar partida',()=>go('retry'))
+ else btn(result?'Repetir canción':m.from?'Reintentar desde 30 s':/^Choque|^Pausa/.test(m.reason)?'Reiniciar juntos':'Comenzar partida',()=>go('retry'))
  if(m.from||result?.ok)btn('Repetir desde el inicio',()=>go('restart'),'minor')
  }else {box.insertAdjacentHTML('beforeend','<small>'+(host?'Esperando al grupo…':'Esperando al anfitrión…')+'</small><br>');btn('Quitar listo',()=>ready(false),'minor')}
  if(!m.connected.every(Boolean))btn('Invitar',async e=>{
@@ -743,9 +821,10 @@ function updateRoom(m){
  btn(host?'Cerrar sala':'Salir',exitOnline,'minor')
 }
 function halt(type){
- transmit(type);screen('pending','<span class="tag">Online</span><h2>'+(type==='done'?'Esperando resultados…':'Parando al grupo…')+'</h2>');btn('Salir',exitOnline,'minor')
+ transmit(type,type==='done'?{count:lanes[seat].count}:{});screen('pending','<span class="tag">Online</span><h2>'+(type==='done'?'Esperando resultados…':'Parando al grupo…')+'</h2>');btn('Salir',exitOnline,'minor')
 }
 function sendMove(){
+ if(socket?.bufferedAmount>8192)return
  if(performance.now()-lastMove<50)return
  let l=lanes[seat];lastMove=performance.now()
  transmit('move',{z:l.z,t:time,count:l.count})
@@ -754,7 +833,7 @@ function miniatures(){
  const side=W>H*1.1,w=side?Math.min(W*.185,220):Math.min(160,(W-32)/(players-1)-7),h=Math.min(w*.62,H*.207)
  let k=0
  for(let l of lanes)if(l.i!==seat){
- let t=time-.105,a=l.frames[0],b=l.frames.at(-1),i=l.i
+ let t=time-clamp(.065+latency/1000,.10,.32),a=l.frames[0],b=l.frames.at(-1),i=l.i
  for(let f of l.frames){if(f.t<=t)a=f;else{b=f;break}}
  let z=a?a.z+(b.z-a.z)*clamp((t-a.t)/(b.t-a.t||1)):0
  let col=colors[i],x=side?W-w-12:W-12-(k+1)*w-k*7,y=side?70+k*(h+7):74;k++
