@@ -7,12 +7,12 @@ const html = readFileSync(__dirname+'/index.html');
 const server = http.createServer((req,res)=>{
   res.setHeader('Cache-Control','no-store');
   const path=req.url.split('?')[0];
-  if(path==='/health')return res.end('RUNSIC online v5');
+  if(path==='/health')return res.end('RUNSIC online v6');
   if(path!=='/'&&path!=='/index.html'){res.writeHead(404);return res.end()}
   res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);
 });
 const wss=new WebSocketServer({server,path:'/play',maxPayload:2048,perMessageDeflate:false});
-const rooms=new Map(),protocol=5;
+const rooms=new Map(),protocol=6;
 const send=(s,data)=>{if(s?.readyState===1)s.send(JSON.stringify(data))};
 const present=r=>r.p.filter(p=>p?.s);
 const active=r=>present(r).filter(p=>p.live);
@@ -40,7 +40,9 @@ function sync(r,starting=false){
 function create(m){
   let code;do code=String(randomInt(100000,1000000));while(rooms.has(code));
   const order=Array.from({length:100},(_,i)=>i);
+  // Fixed first song for the four-track playtest.
   for(let i=99;i>0;i--){let j=randomInt(i+1);[order[i],order[j]]=[order[j],order[i]]}
+  order.unshift(100);order.pop();
   const r={code,order,listed:m.listed!==false,p:Array([2,3,4].includes(m.size)?m.size:2).fill(null),host:0,
     run:0,stage:'lobby',level:1,lives:3,points:0,from:0,checkpoint:null,result:null,reason:'',active:Date.now()};
   rooms.set(code,r);return r;
@@ -194,7 +196,7 @@ function handle(s,m){
   if(!p.live||p.done!==null)return;
   const elapsed=(Date.now()-r.at)/1000+r.from;
   if(m.type==='pause')return stop(r,'Pausa de J'+(i+1));
-  if(m.type==='crash'&&elapsed>=0)return stop(r,'Choque de J'+(i+1)+' · '+Math.min(60,elapsed).toFixed(1)+' s');
+  if(m.type==='crash'&&elapsed>=0){if(--r.lives===0)r.stage='final';return stop(r,'Choque de J'+(i+1)+' · '+Math.min(60,elapsed).toFixed(1)+' s')}
   if(!Number.isInteger(m.count)||m.count<0||m.count>p.total)return;
   if(m.type==='half'&&elapsed>=29&&p.half===null){p.half=m.count;checkpoint(r)}
   if(m.type==='move'&&Number.isFinite(m.z)&&Number.isFinite(m.t)&&Math.abs(m.t-elapsed)<2&&Date.now()-p.last>=24){
