@@ -7,12 +7,12 @@ const html = readFileSync(__dirname+'/index.html');
 const server = http.createServer((req,res)=>{
   res.setHeader('Cache-Control','no-store');
   const path=req.url.split('?')[0];
-  if(path==='/health')return res.end('RUNSIC online v6');
+  if(path==='/health')return res.end('RUNSIC online v7');
   if(path!=='/'&&path!=='/index.html'){res.writeHead(404);return res.end()}
   res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);
 });
 const wss=new WebSocketServer({server,path:'/play',maxPayload:2048,perMessageDeflate:false});
-const rooms=new Map(),protocol=6;
+const rooms=new Map(),protocol=7;
 const send=(s,data)=>{if(s?.readyState===1)s.send(JSON.stringify(data))};
 const present=r=>r.p.filter(p=>p?.s);
 const active=r=>present(r).filter(p=>p.live);
@@ -76,7 +76,7 @@ function commit(r){
     r.points-=r.result.earned;if(r.result.bonus)r.lives--;
   }
   if(action==='restart'||r.stage==='result'){r.from=0;r.checkpoint=null}
-  r.stage='play';r.reason='';r.result=null;r.run++;
+  r.frozen=null;r.stage='play';r.reason='';r.result=null;r.run++;
   r.at=Date.now()+3300+Math.max(...active(r).map(p=>p.rtt));
   for(const p of active(r)){
     let i=p.i;
@@ -195,7 +195,19 @@ function handle(s,m){
   }
   if(!p.live||p.done!==null)return;
   const elapsed=(Date.now()-r.at)/1000+r.from;
-  if(m.type==='pause')return stop(r,'Pausa de J'+(i+1));
+  if(m.type==='pause'&&r.frozen==null&&elapsed<59.5){
+    r.frozen=Math.max(r.from,elapsed+.18);
+    return broadcast(r,{type:'freeze',run:r.run,t:r.frozen,i})
+  }
+  if(m.type==='continue'&&r.frozen!=null&&i===r.host){
+    r.at=Date.now()+450+Math.max(...active(r).map(q=>q.rtt))-1000*(r.frozen-r.from);
+    r.frozen=null;
+    return broadcast(r,{type:'continue',run:r.run,at:r.at})
+  }
+  if(m.type==='accent'&&r.order[r.level-1]===100&&Number.isInteger(m.index)&&m.index>=0&&m.index<p.total+(p.partial?500:0)&&Number.isFinite(m.t)&&Math.abs(m.t-elapsed)<1.5){
+    for(const peer of active(r))if(peer!==p)send(peer.s,{type:'accent',run:r.run,i,index:m.index,t:m.t})
+    return
+  }
   if(m.type==='crash'&&elapsed>=0){if(--r.lives===0)r.stage='final';return stop(r,'Choque de J'+(i+1)+' · '+Math.min(60,elapsed).toFixed(1)+' s')}
   if(!Number.isInteger(m.count)||m.count<0||m.count>p.total)return;
   if(m.type==='half'&&elapsed>=29&&p.half===null){p.half=m.count;checkpoint(r)}
@@ -228,7 +240,7 @@ setInterval(()=>{
   }
   for(const r of rooms.values()){
     if(r.empty&&now-r.empty>120000||now-r.active>1200000)closeRoom(r,'La sala ha caducado.');
-    else if(r.stage==='play'&&now>r.at+(66-r.from)*1000){
+    else if(r.stage==='play'&&r.frozen==null&&now>r.at+(66-r.from)*1000){
       for(const p of active(r))if(p.done===null)p.live=p.ready=false;
       reconcile(r,'Fin de espera');
     }
