@@ -7,12 +7,12 @@ const html = readFileSync(__dirname+'/index.html');
 const server = http.createServer((req,res)=>{
   res.setHeader('Cache-Control','no-store');
   const path=req.url.split('?')[0];
-  if(path==='/health')return res.end('RUNSIC online v3');
+  if(path==='/health')return res.end('RUNSIC online v4');
   if(path!=='/'&&path!=='/index.html'){res.writeHead(404);return res.end()}
   res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);
 });
 const wss=new WebSocketServer({server,path:'/play',maxPayload:2048,perMessageDeflate:false});
-const rooms=new Map(), protocol=3;
+const rooms=new Map(), protocol=4;
 const send=(s,data)=>{if(s?.readyState===1)s.send(JSON.stringify(data))};
 function broadcast(r,msg){for(const p of r.p)send(p?.s,msg)}
 function sync(r){
@@ -62,7 +62,7 @@ function create(m){
   let code;do code=String(randomInt(100000,1000000));while(rooms.has(code));
   const order=Array.from({length:100},(_,i)=>i);
   for(let i=99;i>0;i--){let j=randomInt(i+1);[order[i],order[j]]=[order[j],order[i]]}
-  const r={code,order,listed:m.listed===true,p:Array([2,3,4].includes(m.size)?m.size:2).fill(null),run:0,stage:'lobby',level:1,lives:3,points:0,from:0,
+  const r={code,order,listed:m.listed!==false,p:Array([2,3,4].includes(m.size)?m.size:2).fill(null),run:0,stage:'lobby',level:1,lives:3,points:0,from:0,
     checkpoint:null,result:null,reason:'',choice:'retry',active:Date.now()};
   rooms.set(code,r);return r;
 }

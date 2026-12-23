@@ -90,51 +90,139 @@ for(let i=0;i<78;i++){
  let s=i%12,j=Math.floor(i/12),m=themes[s].split(' ')[j],bpm=[108,112,124,96,120,144,104,116,88,100,140,112][s]+[0,8,-4,12,4,-8,16][j]
  worlds.push({s,bpm,m,title:originals[s].split('|')[j],key:60+[0,2,-3,5,-5,4,-2,3][(j+s)%8],prog:['0534','0354','5140','0345','5034','1450','4305'][(j+s)%7]})
 }
+// Notes, accompaniment and game events share the same score, in beats.
 function score(id,level){
- const w=worlds[id],{s,bpm}=w,style=styles[s],R=rng(509+id*173),B=60/bpm,E=[],tracks=[[],[],[],[]],meter=id===19?3:4,minor=[3,4,5,10,11].includes(s)||[0,3,4,5,8].includes(id),scale=minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11],pitch=n=>w.key+scale[(n+70)%7]+12*Math.floor(n/7)
- function add(b,n,d,ch,vol=.14){if(b>=bpm||b<0)return;let e={t:b*B,n,d:Math.min(d*B,60-b*B),ch,vol};E.push(e);if(ch<3||ch===4)tracks[ch===4?3:ch].push(e)}
- if(!w.m)for(let {beat,n,duration} of w.events)if(beat<bpm-2)add(beat,n,duration*.92,0)
- let prev=0
- for(let b=0;b<bpm;b+=meter){
- let bar=b/meter,section=Math.floor(bar/4),phase=bar%4,last=b+meter>=bpm,deg=last?0:+(w.prog||'0000')[(phase+(section%3===1?2:0))%4]
- let root=w.m?pitch(deg):(w.chords||harmonies[id])[bar%(w.chords||harmonies[id]).length],tri=w.m?[0,2,4,7,9].map(x=>pitch(x+deg)):[root,root+([57,52,62,59].includes(root)||id===4?3:4),root+7,root+12,root+15]
- if(w.m){
- let rhythms=[[0,1,1.5,2,3],[0,.5,1.5,2.5,3,3.5],[0,.75,1,2,2.75,3],[0,1.5,2,3.5],[0,.5,1,1.75,2.5,3.25],[0,1,2,2.5,3.5],[0,.5,1.5,2,2.75,3.5]]
- let r=last?[0,1,2]:s===8&&phase%2?[0,1.5,3]:rhythms[(s+phase+section+id)%7]
- r.forEach((q,k)=>{
- let z=(phase*2+k+Math.floor(section/3))%8,f=+w.m[section%3===1?7-z:z]
- if(section%3===2)f=(f+2)%7
- let n=last?pitch([7,4,0][k]):k===0?tri[f%3]:pitch(f+deg%3)
- if(n>80)n-=12
- add(b+q,n,((r[k+1]??4)-q)*.9,0)
- })
+ const w=worlds[id],{s,bpm}=w,style=styles[s],B=60/bpm,E=[],tracks=[[],[],[],[]],meter=id===19?3:4
+ const key=w.key??([57,60,60,57,60,59,60,60,57,60,60,60,60,60,60,57,52,60,60,60,60,60][id])
+ const minor=w.m?[3,4,5,10,11].includes(s):[0,3,4,5,8,14,15,16,18].includes(id)
+ const scale=minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]
+ const pitch=n=>key+scale[(n+70)%7]+12*Math.floor(n/7)
+ function add(b,n,d,ch,vol=.14){
+  if(b>=bpm-.001||b<0)return
+  let e={t:b*B,n,d:Math.min(d*B,60-b*B),ch,vol}
+  E.push(e);if(ch<3||ch===4)tracks[ch===4?3:ch].push(e)
  }
- const resp=[[0,1.5,2,3],[.5,1,2.5,3],[0,.75,1.5,2.75,3.5],[0,1,2.5,3.5],[.5,1.5,2,2.75,3.5],[0,.5,2,3,3.5]][(s+phase+section)%6]
- resp.filter(q=>q<meter).forEach((q,k)=>{let n=tri[(k+phase+section)%4];while(n>66)n-=12;add(b+q,n,.48,1,.116)})
- let bass=root;while(bass>47)bass-=12
- for(let k=0;k<meter*2;k++){
- let t=b+k*.5
- if(style[5][k]==1||k===0)add(t,bass+(k===4?7:k===6?12:0),s===8?3:.65,2,.165)
- if(s!==0&&s!==8){
- if(k===0||k===4||([4,10].includes(s)&&!(k%2)))add(t,0,.4,5,.24)
- if(style[6][k]==1)add(t,1,.3,5,.105)
- if(k%2||level>=14||section%2)add(t,2,.14,5,.042)
+ const nearest=(v,notes)=>notes.reduce((p,n)=>Math.abs(n-v)<Math.abs(p-v)?n:p)
+ const octave=(v,n)=>n+12*Math.round((v-n)/12)
+ const pulse=[
+ [[0,.5,1,2,2.5,3],[0,1,1.5,2.5,3]],
+ [[0,.5,1,1.5,2,3],[0,1,2,2.5,3]],
+ [[0,2/3,1,2,2+2/3,3],[0,1,1+2/3,2,3+2/3]],
+ [[0,2/3,1,2+2/3,3],[0,1,1+2/3,2,3]],
+ [[0,.5,1.5,2,3,3.5],[0,.5,1,2.5,3]],
+ [[0,.5,1,1.5,2.5,3],[0,1,1.5,2,2.5,3.5]],
+ [[0,.75,1.5,2,3.5],[0,.5,1.5,2.5,3]],
+ [[0,.75,1,1.75,2.5,3.5],[0,.5,1.5,2.25,3,3.5]],
+ [[0,1.5,2,3],[0,1,2.5]],
+ [[.5,1,1.5,2.5,3],[0,1.5,2,3,3.5]],
+ [[0,.5,1.5,2,2.5,3.5],[0,.5,1,1.5,2.5,3]],
+ [[0,1,1.5,2.5,3],[0,.5,1.5,2,3]]
+ ][s]
+ const bars=Math.ceil(bpm/meter),chords=[],voices=[]
+ let prev=key+7,answer=59,pad=[52,56,60],lastRoot=-1
+ // Retain the original tunes. Fit accompaniment to accented and sustained notes.
+ const source=id===2?phrases[2].flatMap((a,j)=>[...a,...a.slice(2),...a,...a.slice(2)].map((n,k)=>({n,beat:j*4+k*.25,duration:.25}))):w.events
+ if(!w.m){
+   for(let loop=0;loop<bpm;loop+=id===2?76:bpm)for(let {beat,n,duration} of source){
+     let b=loop+beat
+     if(b>=bpm-2)continue
+     if(id===6&&n===67&&duration===3){n=55}
+     add(b,n,Math.min(bpm-2-b,duration*.93),0,.153*(b%1?.93:1.04))
+   }
+   add(bpm-2,octave(68,key),1.96,0,.16)
  }
- if((s===9&&k%2)||(s===6&&[0,3,6].includes(k))||(![9,6].includes(s)&&(!k||level>25&&k===5)))for(let n of tri.slice(0,3))add(t,n-12,[6,9].includes(s)?.24:2.8,3,.054)
- if((players===4||level>=8||section%3===2)&&k%2)add(t,tri[(bar+(k>>1))%4]+12,.35,4,.048)
- if(level>=45&&phase===3&&k%2===0)add(t,tri[3-(k>>1)],.65,6,.067)
- if(level>=70&&s&&k===7)add(t+.25,2,.1,5,.034)
+ for(let bar=0;bar<bars;bar++){
+  let b=bar*meter,section=Math.floor(bar/4),phase=bar%4,left=bars-bar,last=left===1
+  let bridge=section%4===2&&left>5,chorus=section%4===1||left<=5
+  let power=last?.82:bridge?.79:chorus?1.08:section===0?.89:1
+  let deg=+(w.prog||'0000')[(phase+(bridge?2:0))%4]
+  if(minor&&deg===1)deg=3
+  if(!w.m){
+    const accents=tracks[0].filter(e=>e.t/B>=b-.001&&e.t/B<b+meter-.001)
+    let top=-Infinity
+    for(let d of [0,4,3,5,2,6,1]){
+      const pcs=[0,2,4].map(x=>pitch(x+d)%12)
+      let fit=(d===lastRoot?-.35:0)+(d===0?.25:0)+(pcs[0]===(w.chords||harmonies[id])[bar%(w.chords||harmonies[id]).length]%12?.44:0)
+      for(let e of accents){
+        let weight=(.35+e.d/B)*(Math.abs(e.t/B-b)<.05?1.65:1)
+        fit+=weight*(pcs.includes(e.n%12)?1:pcs.some(x=>[1,11].includes((x-e.n+120)%12))?-.72:0)
+      }
+      if(fit>top){top=fit;deg=d}
+    }
+  }
+  if(left===2&&w.m)deg=4
+  if(last)deg=0
+  lastRoot=deg
+  let tri=[0,2,4,7,9].map(n=>pitch(n+deg))
+  if(minor&&deg===4&&(left===2||id===0||id===3)){tri[1]++;tri[4]++}
+  if(id===2&&!last)tri=phrases[2][bar%phrases[2].length]
+  const root=tri[0],tones=id===2?tri:tri.slice(0,3),pool=tones.flatMap(n=>[-36,-24,-12,0,12,24,36].map(k=>n+k)).filter(n=>n>=36&&n<=89)
+  chords.push(pool)
+  if(w.m){
+    // Present a two-bar hook, answer it, move it up in the chorus and resolve it.
+    let rhythm=last?[0,1,2]:pulse[phase%2]
+    if(bridge)rhythm=phase%2?[0,.5,1.5,2,3]:[0,1,2.5,3.5]
+    if(phase===3&&!last)rhythm=rhythm.filter(q=>q<=3)
+    rhythm.forEach((q,k)=>{
+      let z=(k+(phase%2)*4)%8
+      let f=+w.m[bridge?7-z:z]
+      let degree=f+(chorus?2:0)+(phase===2?1:0)
+      if(s===11)degree=[0,1,3,4,6,7,8,10][degree%8]
+      let target=pitch(degree)
+      while(target<60)target+=12
+      while(target>82)target-=12
+      let n=q===0||q===2||phase===3&&k===rhythm.length-1?nearest(target,pool):target
+      if(Math.abs(n-prev)>7&&!last)n=octave(prev,n)
+      n=clamp(n,55,85)
+      if(last)n=[octave(prev,tri[1]),octave(prev,tri[2]),octave(70,key)][k]
+      if(left===2&&k===rhythm.length-1)n=octave(prev,key-1)
+      prev=n
+      const len=(rhythm[k+1]??meter)-q
+      add(b+q,n,len*(last?.99:[5,7,10].includes(s)?.74:.94),0,.156*power*(q===0?1.13:q%1?.87:1))
+    })
+  }
+  // Response moves mostly by step, with its own rhythmic contour.
+  const resp=last?[0,1,2]:[[.5,1.5,2,3],[0,1,2.5,3.5],[0,.75,1.5,2.75,3.5],[0,1,2.5,3.5],[.5,1.5,2,2.75,3.5],[0,.5,2,3,3.5]][(s+phase+section)%6]
+  resp.filter(q=>q<meter).forEach((q,k)=>{
+    let aim=answer+[2,-3,4,-2,3][(k+bar)%5]
+    answer=nearest(clamp(aim,54,65),pool.filter(n=>n!==answer))
+    add(b+q,answer,last?1:.52,1,.093*power*(q%1?1.1:.88))
+  })
+  let bass=octave(41,root)
+  let padPool=pool.filter(n=>n>=46&&n<=69)
+  const used=new Set()
+  pad=pad.map(v=>{let n=nearest(v,padPool.filter(n=>!used.has(n%12)));used.add(n%12);return n}).sort((x,y)=>x-y)
+  for(let k=0;k<meter*2;k++){
+    let t=b+k*.5
+    if(last&&k>4)break
+    if(style[5][k]==1||k===0||players>=3&&k===4)add(t,last?bass:k===4?octave(bass+6,tones[2]):k===6?bass+12:bass,s===8?1.6:.69,2,.151*power)
+    if(s!==0&&s!==8&&!last){
+      if(k===0||k===4||([4,10].includes(s)&&!(k%2)))add(t,0,.4,5,.218*power)
+      if(style[6][k]==1)add(t,1,.3,5,.088*power)
+      if(k%2||level>=14||section%2)add(t+([2,3].includes(s)&&k%2?1/6:0),2,.14,5,(k%2?.037:.021)*power)
+      if(phase===3&&k===7&&section%2)add(t+.25,1,.12,5,.048)
+    }
+    if(last?k===0:(s===9&&k%2)||(s===6&&[0,3,6].includes(k))||(![9,6].includes(s)&&(!k||level>25&&k===5)))
+      pad.forEach((n,j)=>add(t+j*.018,n,[6,9].includes(s)?.26:k===5?1.38:3.64,3,.046*power))
+    if((players===4||level>=8||chorus)&&k%2)add(t,octave(74,tri[[0,2,1,2][k>>1]]),.42,4,.063*power)
+    if(level>=45&&phase===3&&k%2===0&&!last)add(t,octave(69,tri[3-(k>>1)]),.72,6,.053)
+  }
  }
- }
- if(!w.m)add(bpm-2,w.root,2,0)
+ // Fill longer gaps with a quiet complementary voice from the current chord.
  for(let ch=0;ch<Math.max(2,players);ch++){
- let arr=tracks[ch],limit=.94-.53*diff()
- for(let i=0,l=arr.length;i<l;i++){
- let u=arr[i],end=arr[i+1]?.t??59.8,gap=end-u.t
- if(gap>limit&&end<59.9){let div=Math.min(6,Math.ceil(gap/limit))
- for(let m=1;m<div;m++)add((u.t+m*gap/div)/B,u.n+((m%2)?(u.n>71?-12:7):0),.32,ch===3?4:ch,.085)}
- }
- arr.sort((a,b)=>a.t-b.t)
+   let arr=tracks[ch],limit=.94-.53*diff()
+   for(let i=0,l=arr.length;i<l;i++){
+     let u=arr[i],end=arr[i+1]?.t??59.8,gap=end-u.t
+     if(gap<=limit||end>=59.9)continue
+     let div=Math.min(6,Math.ceil(gap/limit))
+     for(let m=1;m<div;m++){
+       let b=(u.t+m*gap/div)/B
+       if(b>=bpm-1.6)continue
+       let tone=nearest([63,57,43,73][ch]+(m%2?2:-2),chords[Math.floor(b/meter)])
+       add(b,tone,.31,ch===3?4:ch,ch===2?.094:.061)
+     }
+   }
+   arr.sort((a,b)=>a.t-b.t)
  }
  return {w,style,tracks,E:E.sort((a,b)=>a.t-b.t),B}
 }
@@ -156,19 +244,36 @@ function sound(e,t,boost=1){
  if(!ac||mute)return
  let {ch,n,d,vol}=e,k=[song.style[3],song.style[4],'Bajo','Coro',online&&players===4?fourth():'Arpa','Kit','Flauta'][ch],dr=ch===5,ss=['Flauta','Metal','Coro','Órgano','Sinte'].includes(k)
  let out=buses[[0,1,2,3,3,4,3][ch]],g=ac.createGain(),p=ac.createStereoPanner()
- p.pan.value=[-.31,.34,0,.07,-.45,0,.46][ch];g.connect(p).connect(out)
- let a=dr?.002:k==='Coro'?.12:ss?.023:.006,D=dr?[.29,.17,.055][n]:Math.max(a+.05,d)+ (ss?.14:ch===2?.07:.32),v=vol*boost
- g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(v*(ss?.64:.23),t+D*.73);g.gain.exponentialRampToValueAtTime(.0001,t+D)
+ p.pan.value=[-.09,.31,0,.05,-.4,0,.46][ch];p.connect(out)
+ if(dr)g.connect(p)
+ else{
+   const filter=ac.createBiquadFilter();filter.type='lowpass';filter.Q.value=.45
+   let base=ch===2?750:k==='Coro'?1100:k==='Metal'?2350:k==='Sinte'?2700:4900
+   filter.frequency.setValueAtTime(base*1.65,t)
+   filter.frequency.exponentialRampToValueAtTime(base*(ss?.8:.46),t+Math.min(.38,d*.72))
+   g.connect(filter).connect(p)
+ }
+ let a=dr?.002:k==='Coro'?.115:k==='Flauta'?.036:ss?.019:.005,D=dr?[.29,.17,.055][n]:Math.max(a+.05,d)+ (ss?.14:ch===2?.07:.32),v=vol*boost
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(v*(ss?.67:k==='Piano'?.14:.24),t+D*.73);g.gain.exponentialRampToValueAtTime(.0001,t+D)
  if(dr&&n){let src=ac.createBufferSource(),f=ac.createBiquadFilter();src.buffer=noise;f.type='highpass';f.frequency.value=n===2?6700:1300;src.connect(f).connect(g);src.start(t,Math.random()*.5);src.stop(t+D);return}
  let hz=dr?152:440*2**((n-69)/12)
  function osc(freq,amp,detune=0){
  let o=ac.createOscillator(),l=ac.createGain();if(!dr&&amp===1)o.setPeriodicWave(waves[k]);o.frequency.setValueAtTime(freq,t);o.detune.value=detune
  if(dr)o.frequency.exponentialRampToValueAtTime(43,t+.13)
+ if((k==='Flauta'||k==='Metal')&&d>.24){
+   o.detune.setValueAtTime(detune-13,t);o.detune.linearRampToValueAtTime(detune,t+.046)
+   for(let q=.13;q<d;q+=.044)o.detune.linearRampToValueAtTime(detune+Math.sin(q*32)*7,t+q)
+ }
+ if(!dr&&amp!==1&&['Arpa','Piano','Guitarra'].includes(k)){
+   l.gain.setValueAtTime(amp,t);l.gain.exponentialRampToValueAtTime(.001,t+Math.min(.35,D))
+ }
  l.gain.value=amp;o.connect(l).connect(g);o.start(t);o.stop(t+D+.01)
  }
  osc(hz,1)
- if(['Piano','Cristal','Arpa'].includes(k))osc(hz*(k==='Cristal'?2.71:2.003),.13)
- if(['Coro','Sinte','Guitarra'].includes(k))osc(hz,.36,9)
+ if(['Piano','Cristal','Arpa'].includes(k))osc(hz*(k==='Cristal'?3.01:2.003),.21)
+ if(k==='Piano')osc(hz*3.007,.085)
+ if(k==='Guitarra')osc(hz*4.01,.16)
+ if(['Coro','Sinte','Guitarra'].includes(k))osc(hz,.24,7)
 }
 function cue(n,strong=false){[0,7,12,...(strong?[16,19,24]:[])].forEach((q,i)=>sound({ch:4,n:n+q,d:strong?1.6:.83,vol:.135},ac.currentTime+i*.088))}
 let level=1,players=1,order=[],song,lanes=[],time=0,origin=0,zero,cursor,state='home',scoreTotal=0,lives=3,practice=false,chosen=[0,1,2,0],record=0,awards=[],saved=[0,0],mark=0,flash=0,notice='',turns=[],decks=[],zones=[],now=0
@@ -195,7 +300,7 @@ function plan(id){
  let type=pick(pool.slice(0,4+Math.floor(d*17)),seed);if(type===last)type=last===0?3:0
  let h=HAZARDS[type];H.push({t,h,f,start:t-f/2});next=t+Math.max(f+.25,gap)+seed()*.24;last=type
  }
- function ideal(t){for(let [x,y] of decks)if(t>=x-.58&&t<y+.44)return t<x?arc((t-x+.58)/1.16):t<y?2:Math.max(0,2-10.7*(t-y)**2)
+ function ideal(t){for(let [x,y] of decks)if(t>=x-.58&&t<y+.44)return t<x?arc((t-x+.58)/1.16):t<y?Math.max(2,arc((t-x+.58)/1.16)):Math.max(0,2-12*((t-y)/1.16)**2)
  for(let o of H)if(!o.h.air&&Math.abs(t-o.t)<o.f*.5)return arc((t-o.start)/o.f)
  return 0}
  for(let e of T){
@@ -208,7 +313,7 @@ function plan(id){
 }
 function resetLane(L,t,count){
  Object.assign(L,{z:0,v:0,held:false,jumps:0,boost:-5,start:-5,autoUntil:0,deck:false,down:false,f:1.16,combo:0,count,fx:[],trail:[],musicIndex:0,index:0})
- for(let n of L.N)if(n.t>=t)n.hit=false
+ for(let n of L.N)if(n.t>=t){n.hit=false;n.picked=null}
  while(L.index<L.N.length&&L.N[L.index].t<t)L.index++
  for(let o of L.H)o.used=false
 }
@@ -242,14 +347,23 @@ function step(L,t,dt,testing=false){
  if(o.h.pad&&t>=o.start&&!o.used){o.used=true;leap(L,t);L.autoUntil=t+o.f/2}
  if(collision(o.h,x-dist(o.t),L.z,movement(o.h,t,o.t)))return false
  }
- while(L.index<L.N.length&&L.N[L.index].t<=t){
- let n=L.N[L.index++]
- if(Math.abs(L.z-n.z)<1.17||n.alt&&L.z<.75){
- n.hit=true;L.count++;L.combo++
- if(!testing){if(!online)sound({...n.e,d:n.e.d*1.35},ac.currentTime,1.2);L.fx.push({t,z:L.z,n:n.n})}
- }else L.combo=0
- }
+ collectNearby(L,t,x,testing)
  return true
+}
+// Distances in track coordinates. Each visible note head has its own centre.
+const reachX=.78,reachY=.66
+function collectNearby(L,t,x,testing){
+ while(L.index<L.N.length){
+   const n=L.N[L.index],dx=dist(n.t)-x
+   if(dx>reachX)break
+   if(dx< -reachX){L.combo=0;L.index++;continue}
+   const dy=hill(n.t)-hill(t)-L.z
+   const near=z=>(dx/reachX)**2+((dy+z)/reachY)**2<=1
+   const picked=near(n.z)?n.z:n.alt&&near(0)?0:null
+   if(picked===null)break
+   n.picked=picked;n.hit=true;L.index++;L.count++;L.combo++
+   if(!testing)L.fx.push({t,z:L.z,n:n.n})
+ }
 }
 //UI
 const icons={audio:'M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6 M19 6q6 6 0 12',off:'M3 9h4l5-4v14l-5-4H3z M16 10l5 5m0-5-5 5',full:'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',pause:'M8 5v14m8-14v14',mix:'M4 6h16M4 12h16M4 18h16M9 4v4m7 2v4m-9 2v4'}
@@ -263,7 +377,34 @@ function nav(){
  icon('full','Pantalla completa',()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()}catch{}})
  $('#badge').hidden=state==='play'||state==='count'
 }
-function stop(){if(buses)buses.forEach(b=>b.disconnect());gest.clear()}
+let audition=null
+function endPreview(){
+ if(!audition)return
+ clearInterval(audition.timer);audition.button.textContent='▶';audition.button.setAttribute('aria-pressed','false')
+ if(buses)buses.forEach(b=>b.disconnect())
+ audition=null
+}
+function previewSong(i,lv,button){
+ let same=audition?.button===button
+ endPreview()
+ if(same)return
+ if(mute){mute=false;if(ac)master.gain.value=.74;nav()}
+ audio();mix()
+ const oldLevel=level;level=lv;song=score(i,lv);level=oldLevel;song.id=i
+ const piece=song,begin=ac.currentTime+.065
+ let idx=0
+ button.textContent='Ⅱ';button.setAttribute('aria-pressed','true')
+ function schedule(){
+   let pos=ac.currentTime-begin
+   if(pos>=16)return endPreview()
+   while(idx<piece.E.length&&piece.E[idx].t<Math.min(16,pos+.18)){
+     let e=piece.E[idx++]
+     if(e.t>=pos-.04)sound(e,Math.max(ac.currentTime,begin+e.t),clamp(16-e.t))
+   }
+ }
+ audition={button,timer:setInterval(schedule,55)};schedule()
+}
+function stop(){endPreview();if(buses)buses.forEach(b=>b.disconnect());gest.clear()}
 function screen(mode,html){stop();state=mode;box.innerHTML=html;panel.hidden=false;panel.className=mode==='home'?'home':'';panel.scrollTop=0;nav()}
 function btn(l,f,k='primary'){box.append(button(l,f,k))}
 function row(cls=''){let d=document.createElement('div');d.className='row '+cls;box.append(d);return d}
@@ -282,7 +423,7 @@ function home(local=false){if(local!==true)local=false;
  if(record)box.insertAdjacentHTML('beforeend','<small>Récord　'+record.toLocaleString('es')+'</small>')
 }
 function help(back){
- screen('help','<span class="tag">Cómo jugar</span><h2>Sigue las notas</h2><div class="help"><p><b>Toca y mantén</b> al llegar al triángulo dorado para saltar alto. Suelta antes para saltar menos. <b>Vuelve a pulsar en el aire</b> para dar un segundo salto más corto. Se recarga al aterrizar. Desliza hacia abajo para caer o bajar de plataforma.</p><p><b>J1 · W / S o espacio</b> controla la melodía arriba. <b>J2 · ↑ / ↓</b> lleva la segunda voz abajo. En móvil, toca tu mitad. Si alguien choca, paráis y reintentáis juntos.</p><p><b>Online v3 · 2 a 4</b> Cada uno controla su pista en su dispositivo. Pulsa «Estoy listo». El anfitrión inicia y reinicia. El punto de control se activa cuando todos llegan al segundo 30.</p><p>Evita el rojo. Los trampolines verdes te impulsan. La ruta alta contiene todas las notas. A los <b>30 s</b> se guarda el progreso.</p><p>Cada jugador debe superar el <b>75 %</b> en 60 s. Si falláis el objetivo perdéis una vida. Superad el 90 % para ganar un personaje. Vidas extra al completar 5, 20, 50 y 75.</p></div>')
+ screen('help','<span class="tag">Cómo jugar</span><h2>Sigue las notas</h2><div class="help"><p><b>Toca y mantén</b> al llegar al triángulo dorado para saltar alto. Suelta antes para saltar menos. <b>Vuelve a pulsar en el aire</b> para dar un segundo salto más corto. Se recarga al aterrizar. Desliza hacia abajo para caer o bajar de plataforma.</p><p><b>J1 · W / S o espacio</b> controla la melodía arriba. <b>J2 · ↑ / ↓</b> lleva la segunda voz abajo. En móvil, toca tu mitad. Si alguien choca, paráis y reintentáis juntos.</p><p><b>Online v4.1 · 2 a 4</b> Cada uno controla su pista en su dispositivo. Pulsa «Estoy listo». El anfitrión inicia y reinicia. El punto de control se activa cuando todos llegan al segundo 30.</p><p>Evita el rojo. Los trampolines verdes te impulsan. La ruta alta contiene todas las notas. A los <b>30 s</b> se guarda el progreso.</p><p>Cada jugador debe superar el <b>75 %</b> en 60 s. Si falláis el objetivo perdéis una vida. Superad el 90 % para ganar un personaje. Vidas extra al completar 5, 20, 50 y 75.</p></div>')
  btn('Entendido',back)
 }
 function mixer(){
@@ -293,7 +434,7 @@ function mixer(){
  btn('Volver',()=>{screen(m,'');box.replaceChildren(...old)})
 }
 function catalog(){
- screen('catalog','<span class="tag">Sesión libre</span><h2>100 canciones</h2><p>Elige una pieza y prueba su dificultad sin gastar vidas.</p><label>Nivel <b>1</b><input type="range" min="1" max="100" value="1"></label><div class="list"></div>')
+ screen('catalog','<span class="tag">Sesión libre</span><h2>100 canciones</h2><p>Pulsa ▶ para escuchar 16 segundos o elige el título para jugar sin gastar vidas.</p><label>Nivel <b>1</b><input type="range" min="1" max="100" value="1"></label><div class="list"></div>')
  let el=$('input'),report=document.createElement('p');$('.list').before(report)
  function study(){
  $('label b').textContent=el.value
@@ -308,8 +449,15 @@ function catalog(){
  report.innerHTML='<b>Media por jugador</b> · '+Math.round(total/(players*100))+' notas · '+Math.round(count/(players*100))+' obstáculos<br>'+turns.length+' giros · '+decks.length+' plataformas altas'+(zones.length?' · Gravedad variable':'')
  level=initial;song=old;lanes=originalL;turns=turn;decks=deck;zones=zone
  }
- el.oninput=()=>{$('label b').textContent=el.value};el.onchange=study;study()
- worlds.forEach((w,i)=>$('.list').append(button(String(i+1).padStart(2,'0')+'　'+w.title+'<small>'+styles[w.s][0]+' · '+w.bpm+' BPM</small>',()=>start(i,+el.value))))
+ el.oninput=()=>{$('label b').textContent=el.value};el.onchange=()=>{endPreview();study()};study()
+ worlds.forEach((w,i)=>{
+ let line=document.createElement('div');line.style='display:flex;gap:6px;align-items:stretch'
+ let listen=button('▶',()=>previewSong(i,+el.value,listen))
+ listen.style='flex:0 0 46px;padding:0;text-align:center;color:#ffbb70'
+ listen.setAttribute('aria-label','Escuchar '+w.title)
+ line.append(listen,button(String(i+1).padStart(2,'0')+'　'+w.title+'<small>'+styles[w.s][0]+' · '+w.bpm+' BPM</small>',()=>start(i,+el.value)))
+ $('.list').append(line)
+ })
  btn('Volver',home,'minor')
 }
 function start(id=-1,num=1){
@@ -370,7 +518,7 @@ onkeydown=e=>{if(e.repeat)return;if(['KeyP','Escape'].includes(e.code))return st
  if(['KeyW','Space','ArrowUp'].includes(e.code)){e.preventDefault();press(key(e))}
  if(['KeyS','ArrowDown'].includes(e.code))drop(key(e))}
 onkeyup=e=>{if(['KeyW','Space','ArrowUp'].includes(e.code)&&key(e))key(e).held=false}
-document.onvisibilitychange=()=>{
+document.onvisibilitychange=()=>{if(document.hidden)endPreview();
  if(!document.hidden)return
  if(online)unavailable('hidden');else pause()
 }
@@ -394,11 +542,11 @@ function tick(){
  let e=song.E[cursor++]
  if(online&&e.t+zero<ac.currentTime-.07)continue
  let gain=e.note?.hit===false?.22:1
- if(online&&e.note){
+ if(e.note){
    // Play each note once on the shared timeline. Hits shape the next accent.
    let l=lanes[[0,1,2,4].indexOf(e.ch)]
-   let active=l.i===seat?l.combo>0:time-l.spark<.95
-   gain=(active?1.22:.77)*(l.i===seat?1.05:.94)
+   let active=!online||l.i===seat?l.combo>0:time-l.spark<.95
+   gain=(active?1.22:.77)*(!online||l.i===seat?1.05:.94)
  }
  sound(e,Math.max(ac.currentTime,zero+e.t),gain)
  }
@@ -536,10 +684,15 @@ function view(L,h){
  else object(o,X(o.t),Y(o.t),u,sx)
  }
  if(t>54)for(let j=0;j<4;j++){c.beginPath();c.ellipse(X(60),Y(60)-1.8*u,u*(.35+.11*j),u*(1.6+.2*j),0,0,tau);c.strokeStyle=col;c.lineWidth=3;c.stroke()}
- for(let n of L.N)if(n.t>=t&&n.t<t+span){
- let x=X(n.t),y=Y(n.t)-u*(n.z+.53)
- c.save();c.translate(x,y);c.rotate(-a);let k=clamp(sx*.031,.43,1.24);note(c,col,k);c.restore()
- if(n.alt){c.save();c.translate(x,Y(n.t)-.5*u);note(c,col,k*.8);c.restore()}
+ for(let n of L.N)if(n.t>=t-.23&&n.t<t+span){
+ let x=X(n.t),k=clamp(sx*.031,.43,1.24)
+ const drawHead=(z,size)=>{
+   if(n.hit&&n.picked===z)return
+   c.save();c.globalAlpha=clamp(1+Math.min(0,x/sx+reachX)/1.05)
+   c.translate(x,Y(n.t)-u*(z+.54));c.rotate(-a);note(c,col,size);c.restore()
+ }
+ drawHead(n.z,k)
+ if(n.alt)drawHead(0,k*.8)
  }
  let py=Y(t)-(L.z+.54)*u
  if(state==='play'){L.trail.push([t,py]);L.trail=L.trail.filter(([b])=>b>t-.29)}
@@ -682,7 +835,7 @@ function failure(msg){
  box.querySelector('p').textContent=msg;btn('Volver a online',()=>network());btn('Inicio',home,'minor')
 }
 function network(code=''){
- screen('online','<span class="tag">Online v3 · 2 a 4</span><h2>Toca en grupo</h2><p>Cada jugador interpreta una pista. Si alguien choca, todos paráis y el anfitrión reinicia.</p>')
+ screen('online','<span class="tag">Online v4.1 · 2 a 4</span><h2>Toca en grupo</h2><p>Cada jugador interpreta una pista. Si alguien choca, todos paráis y el anfitrión reinicia.</p>')
  btn('Crear partida',createMenu)
  let r=row();r.append(button('Buscar partida',()=>connect({type:'list'})))
  box.insertAdjacentHTML('beforeend','<form class="row"><input aria-label="Código de sala" placeholder="Código de 6 cifras" inputmode="numeric" maxlength="6" required pattern="[0-9]{6}"><button>Entrar</button></form>')
@@ -700,7 +853,7 @@ function createMenu(){
  for(let n of [2,3,4])d.append(button(n+'',()=>{size=n;[...d.children].forEach((b,j)=>b.className=j+2===size?'on':'');info()},n===2?'on':''))
  let line=document.createElement('p');box.append(line)
  function info(){line.textContent=['Melodía','Respuesta','Bajo','Arpegios'].slice(0,size).join(' · ')}info()
- box.insertAdjacentHTML('beforeend','<label><input style="width:auto" type="checkbox">Mostrar en «Buscar partida»</label>')
+ box.insertAdjacentHTML('beforeend','<label><input style="width:auto" type="checkbox" checked>Mostrar en «Buscar partida»</label>')
  btn('Crear sala',()=>connect({type:'create',size,listed:box.querySelector('input').checked}));btn('Volver',()=>network(),'minor')
 }
 function listRooms(list){
@@ -730,7 +883,7 @@ function connect(payload){
  if(ws!==socket)return
  let m=JSON.parse(e.data);lastSeen=performance.now()
  if(m.type==='hello'){
- if(m.protocol!==3)return failure('Versiones distintas. Espera al despliegue de Render y recarga el juego en todos los dispositivos.')
+ if(m.protocol!==4)return failure('Versiones distintas. Espera al despliegue de Render y recarga el juego en todos los dispositivos.')
  hello=true;attempt=0;ping();for(let j=1;j<6;j++)setTimeout(ping,110*j);transmit(payload.type,payload);return
  }
  if(m.type==='pong')return measure(m)
