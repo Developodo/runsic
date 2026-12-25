@@ -7,12 +7,12 @@ const html = readFileSync(__dirname+'/index.html');
 const server = http.createServer((req,res)=>{
   res.setHeader('Cache-Control','no-store');
   const path=req.url.split('?')[0];
-  if(path==='/health')return res.end('RUNSIC online v7');
+  if(path==='/health')return res.end('RUNSIC online v8');
   if(path!=='/'&&path!=='/index.html'){res.writeHead(404);return res.end()}
   res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);
 });
 const wss=new WebSocketServer({server,path:'/play',maxPayload:2048,perMessageDeflate:false});
-const rooms=new Map(),protocol=7;
+const rooms=new Map(),protocol=8;
 const send=(s,data)=>{if(s?.readyState===1)s.send(JSON.stringify(data))};
 const present=r=>r.p.filter(p=>p?.s);
 const active=r=>present(r).filter(p=>p.live);
@@ -40,9 +40,8 @@ function sync(r,starting=false){
 function create(m){
   let code;do code=String(randomInt(100000,1000000));while(rooms.has(code));
   const order=Array.from({length:100},(_,i)=>i);
-  // Fixed first song for the four-track playtest.
   for(let i=99;i>0;i--){let j=randomInt(i+1);[order[i],order[j]]=[order[j],order[i]]}
-  order.unshift(100);order.pop();
+
   const r={code,order,listed:m.listed!==false,p:Array([2,3,4].includes(m.size)?m.size:2).fill(null),host:0,
     run:0,stage:'lobby',level:1,lives:3,points:0,from:0,checkpoint:null,result:null,reason:'',active:Date.now()};
   rooms.set(code,r);return r;
@@ -204,7 +203,7 @@ function handle(s,m){
     r.frozen=null;
     return broadcast(r,{type:'continue',run:r.run,at:r.at})
   }
-  if(m.type==='accent'&&r.order[r.level-1]===100&&Number.isInteger(m.index)&&m.index>=0&&m.index<p.total+(p.partial?500:0)&&Number.isFinite(m.t)&&Math.abs(m.t-elapsed)<1.5){
+  if(m.type==='accent'&&Number.isInteger(m.index)&&m.index>=0&&m.index<p.total+(p.partial?500:0)&&Number.isFinite(m.t)&&Math.abs(m.t-elapsed)<1.5){
     for(const peer of active(r))if(peer!==p)send(peer.s,{type:'accent',run:r.run,i,index:m.index,t:m.t})
     return
   }
