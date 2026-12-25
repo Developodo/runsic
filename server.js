@@ -7,12 +7,12 @@ const html = readFileSync(__dirname+'/index.html');
 const server = http.createServer((req,res)=>{
   res.setHeader('Cache-Control','no-store');
   const path=req.url.split('?')[0];
-  if(path==='/health')return res.end('RUNSIC online v12');
+  if(path==='/health')return res.end('RUNSIC online v13');
   if(path!=='/'&&path!=='/index.html'){res.writeHead(404);return res.end()}
   res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);
 });
-const wss=new WebSocketServer({server,path:'/play',maxPayload:2048,perMessageDeflate:false});
-const rooms=new Map(),protocol=12;
+const wss=new WebSocketServer({server,path:'/play',maxPayload:28500,perMessageDeflate:false});
+const rooms=new Map(),protocol=13;
 const send=(s,data)=>{if(s?.readyState===1)s.send(JSON.stringify(data))};
 const present=r=>r.p.filter(p=>p?.s);
 const active=r=>present(r).filter(p=>p.live);
@@ -32,6 +32,14 @@ function sync(r,starting=false){
   elect(r);
   const m=state(r);
   for(const p of present(r)){
+    p.s.seenArt??=[]
+    r.p.forEach((v,i)=>{
+      const pixels=v?.pixels||null
+      if(p.s.seenArt[i]!==pixels){
+        send(p.s,{type:'portrait',i,pixels,photo:!!v?.photo})
+        p.s.seenArt[i]=pixels
+      }
+    })
     if(!starting&&p.live&&(r.stage==='play'||r.pending))
       send(p.s,{type:'members',run:r.run,host:m.host,live:m.live,skins:m.skins,connected:m.connected});
     else send(p.s,m);
@@ -85,13 +93,27 @@ function commit(r){
   }
   sync(r,true);
 }
+function challenge13(id,level,player){
+ const length=3+Math.floor((level-1)/20)
+ let x=(id+1)*8797+level*2477+player*107
+ const seq=[]
+ while(seq.length<length){
+   x=(Math.imul(x,1664525)+1013904223)>>>0
+   const note=(x>>>8)%(level<=10?5:7)
+   if(seq.at(-1)!==note)seq.push(note)
+ }
+ return seq
+}
+function grade13(seq,answer){
+ return 100*seq.filter((note,i)=>note===answer[i]).length
+}
 function finish(r){
   const group=active(r),counts=r.p.map(p=>p?.live?p.done:null),totals=r.p.map(p=>p?.live?p.total:null);
   const ratio=Math.min(...group.map(p=>p.done/p.total));
   const ok=ratio>.75,bonus=ok&&[5,20,50,75].includes(r.level);
   const earned=group.reduce((a,p)=>a+p.done*100,0);
   if(ok){r.points+=earned;if(bonus)r.lives++}else r.lives--;
-  r.result={counts,totals,ok,earned,bonus,reward:ratio>.90};r.run++;
+  r.result={counts,totals,ok,earned,bonus,reward:ratio>.90,sol:r.p.map(()=>null),quizUntil:r.p.map(()=>0)};r.run++;
   r.stage=!r.lives||ok&&r.level===101?'final':'result';
   r.from=0;r.checkpoint=null;
   for(const p of present(r))p.live=false;
@@ -117,6 +139,7 @@ function detach(s,voluntary){
   if(!s.member)return;
   const {r,p}=s.member;s.member=null;
   if(p.s!==s)return;
+  if(r.result)r.result.quizUntil[p.i]=0;
   p.s=null;p.live=p.ready=false;p.lost=Date.now();
   if(voluntary)r.p[p.i]=null;
   if(!present(r).length)r.empty=Date.now();
@@ -162,6 +185,20 @@ function handle(s,m){
   let {r,p}=s.member,i=p.i;
   r.active=Date.now();
   if(m.type==='leave'){detach(s,true);return s.close()}
+  if(['quizOpen','quizCancel','quizAnswer'].includes(m.type)){
+    const q=r.result
+    if(m.run!==r.run||!q?.ok||q.counts[i]==null||q.sol[i]!=null)return
+    if(m.type==='quizOpen'){
+      if(!q.quizUntil[i])q.quizUntil[i]=Date.now()+63000
+    }else if(m.type==='quizCancel')q.quizUntil[i]=0
+    else{
+      const notes=challenge13(r.order[r.level-1],r.level,i)
+      if(q.quizUntil[i]<Date.now()||!Array.isArray(m.answer)||m.answer.length!==notes.length||!m.answer.every(x=>Number.isInteger(x)&&x>=0&&x<7))return
+      q.quizUntil[i]=0;q.sol[i]=grade13(notes,m.answer)
+      q.earned+=q.sol[i];r.points+=q.sol[i]
+    }
+    sync(r);return
+  }
   if(r.stage==='final')return;
   if(m.type==='unavailable'&&(m.run===r.run||m.run===r.run-1)){
     if(!p.ready)return;
@@ -178,13 +215,21 @@ function handle(s,m){
     return;
   }
   if(r.stage!=='play'){
+    if(m.type==='portrait'){
+      if(typeof m.pixels!=='string'||m.pixels.length!==27648||!/^[A-Za-z0-9+/]+$/.test(m.pixels))return
+      if(p.pixels===m.pixels)return
+      if(Date.now()-(p.artTime||0)>5000){p.artTime=Date.now();p.artCount=0}
+      if(++p.artCount>12)return
+      p.pixels=m.pixels;p.photo=!!m.photo
+      return sync(r)
+    }
     if(m.type==='ready'){
       p.ready=!!m.value;
-      if(Number.isInteger(m.skin)&&m.skin>=0&&m.skin<103)p.skin=m.skin;
+
       if(p.ready&&r.reason.startsWith('J'))r.reason='';
       sync(r);return;
     }
-    if(m.type!=='go'||i!==r.host||!p.ready)return;
+    if(m.type!=='go'||i!==r.host||!p.ready||r.result?.quizUntil.some(v=>v>Date.now()))return;
     if(!present(r).every(x=>x.ready)&&!m.skip)return;
     for(const ns of [m.totals,m.second])if(!Array.isArray(ns)||ns.length!==r.p.length||ns.some(n=>!Number.isInteger(n)||n<1||n>1000))return;
     if(r.stage==='result'&&r.result.ok&&m.value==='next'){
@@ -238,6 +283,9 @@ setInterval(()=>{
     if(s.alive){s.alive=false;s.pingAt=now;s.ping()}
   }
   for(const r of rooms.values()){
+    if(r.result?.quizUntil.some(v=>v&&v<=now)){
+      r.result.quizUntil=r.result.quizUntil.map(v=>v>now?v:0);sync(r)
+    }
     if(r.empty&&now-r.empty>120000||now-r.active>1200000)closeRoom(r,'La sala ha caducado.');
     else if(r.stage==='play'&&r.frozen==null&&now>r.at+(66-r.from)*1000){
       for(const p of active(r))if(p.done===null)p.live=p.ready=false;
