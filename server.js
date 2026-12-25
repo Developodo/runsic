@@ -7,12 +7,12 @@ const html = readFileSync(__dirname+'/index.html');
 const server = http.createServer((req,res)=>{
   res.setHeader('Cache-Control','no-store');
   const path=req.url.split('?')[0];
-  if(path==='/health')return res.end('RUNSIC online v9');
+  if(path==='/health')return res.end('RUNSIC online v10');
   if(path!=='/'&&path!=='/index.html'){res.writeHead(404);return res.end()}
   res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);
 });
 const wss=new WebSocketServer({server,path:'/play',maxPayload:2048,perMessageDeflate:false});
-const rooms=new Map(),protocol=9;
+const rooms=new Map(),protocol=10;
 const send=(s,data)=>{if(s?.readyState===1)s.send(JSON.stringify(data))};
 const present=r=>r.p.filter(p=>p?.s);
 const active=r=>present(r).filter(p=>p.live);
@@ -39,7 +39,7 @@ function sync(r,starting=false){
 }
 function create(m){
   let code;do code=String(randomInt(100000,1000000));while(rooms.has(code));
-  const order=Array.from({length:100},(_,i)=>i);
+  const order=Array.from({length:101},(_,i)=>i);
   for(let i=99;i>0;i--){let j=randomInt(i+1);[order[i],order[j]]=[order[j],order[i]]}
 
   const r={code,order,listed:m.listed!==false,p:Array([2,3,4].includes(m.size)?m.size:2).fill(null),host:0,
@@ -92,7 +92,7 @@ function finish(r){
   const earned=group.reduce((a,p)=>a+p.done*100,0);
   if(ok){r.points+=earned;if(bonus)r.lives++}else r.lives--;
   r.result={counts,totals,ok,earned,bonus,reward:ratio>.90};r.run++;
-  r.stage=!r.lives||ok&&r.level===100?'final':'result';
+  r.stage=!r.lives||ok&&r.level===101?'final':'result';
   r.from=0;r.checkpoint=null;
   for(const p of present(r))p.live=false;
   sync(r);
