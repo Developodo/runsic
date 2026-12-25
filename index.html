@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>RUNSIC • Marcha Radetzky</title>
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>RUNSIC • Cinematic v12</title>
 <style>
 *{box-sizing:border-box;touch-action:manipulation;-webkit-tap-highlight-color:transparent}body{margin:0;background:#09081a;color:white;font:16px system-ui,sans-serif;overflow:hidden;user-select:none}canvas{display:block}#stage{width:100%;height:100%;position:fixed;inset:0;touch-action:none}button{font:inherit;cursor:pointer;background:#14142bda;color:inherit;border:1px solid #ffffff36;border-radius:14px;min-height:44px;padding:10px 15px;font-weight:700;transition:.16s}button:hover,button:focus-visible{filter:brightness(1.23);border-color:#fff}button:active{transform:scale(.97)}
 nav{position:fixed;top:max(14px,env(safe-area-inset-top));right:16px;display:flex;gap:7px;z-index:3}nav button{display:grid;place-items:center;padding:0;width:44px;border-radius:50%;backdrop-filter:blur(10px)}svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#badge{position:fixed;top:24px;left:4%;display:flex;align-items:center;gap:10px;font:900 italic 18px Arial;letter-spacing:-1px}#badge svg{color:#ffad59;width:27px;height:27px}small,.tag{font:bold 11px monospace;letter-spacing:2px;color:#ffbc83;text-transform:uppercase}.tag{display:inline-flex;align-items:center;gap:12px}.tag:before,.tag:after{content:'';width:26px;height:1px;background:currentColor}
@@ -39,15 +39,121 @@ const styles=[
 ['Reggae',155,40,'Órgano','Cuerda','00011010','00001000',5],
 ['Techno',246,190,'Clavi','Sinte','01010101','00100010',3],
 ['Oriental',335,8,'Arpa','Flauta','10010010','00010001',8]]
-const worlds=[]
-worlds[100]={s:0,bpm:104,title:'Marcha Radetzky'}
+const genres=['Drama','Aventura','Cine negro','Terror','Ciencia ficción','Acción','Comedia','Fantasía','Épica','Odisea espacial']
+const worlds=`La ciudad sumergida|02475312
+El mapa de ceniza|53120467
+Donde nace el hielo|04765421
+El jardín del reloj|23764201
+Bajo la luz del faro|42015643
+Las cartas de Iris|75042132
+Mar de agosto|02351247
+La torre de cristal|12764315
+Los años de nieve|54302421
+El último andén|07532124
+Norte de sal|04231054
+La isla móvil|23175420
+Cañón de los ecos|50742410
+Ruta al sol|04572315
+Los hijos del viento|31047243
+Horizonte de cobre|47104235
+Puerto Ballena|07245123
+El bosque azul|25143207
+Cien leguas de arena|43752024
+La brújula de Ada|20457321
+Un crimen en órbita|42013654
+Hotel Medianoche|36745310
+La clave de humo|51326043
+El último testigo|25461230
+La gran evasión lunar|62431057
+Doble identidad|47163201
+Los dados de jade|30562143
+En la boca del lobo|73146205
+Misión terciopelo|03425167
+Café clandestino|64235102
+El pozo del silencio|01432064
+Grieta en la pared|40513210
+Turno de noche|63142501
+El hombre sin sombra|32760142
+Pasillo trece|10461032
+La casa sin puertas|52140362
+Las voces del sótano|61043125
+Al otro lado del lago|23016430
+Cosecha oscura|43652103
+Cuna de piedra|16034251
+La frontera de neón|04731452
+Cero absoluto|54207134
+Ciudad orbital|71543204
+Año 3091|23754017
+Fuga de Saturno|06347241
+Enjambre|45071326
+Los ojos de la red|14207635
+El código del alba|72053461
+Frecuencia fantasma|35410627
+El corredor solar|05147263
+Contra el horizonte|07451324
+Operación Halcón|40275134
+El asalto al cielo|57314206
+Última curva|24703561
+Rugido de acero|03470521
+Caza en la tormenta|46175203
+Línea de fuego|04152376
+El convoy perdido|20716543
+Vuelo rasante|73152406
+La cuenta atrás|41730625
+El circo de las nubes|02417532
+Carteros del tiempo|35120475
+El traje del rey|74205132
+La maleta amarilla|25374012
+Los piratas del patio|42753016
+Ocho patas y un plan|52041736
+La banda de las pecas|13257406
+El tren de los sueños|30472154
+Paraguas de papel|61240735
+Una boda en Marte|45231704
+Bajo la gran marea|05412370
+Sirenas de Europa|24751036
+El pacto del bosque|42731502
+La gruta de coral|53074162
+La niña y el cometa|41235720
+Bestias del invierno|72504316
+La reina de las hojas|32051746
+El espejo infinito|07314526
+Dos lunas rojas|16352047
+Alas de tinta|57231046
+Fuego sobre la muralla|04175362
+La corona de hierro|74251034
+El reino de los vientos|37541026
+Guardianes del puerto|25473160
+El ejército del alba|41057362
+La espada de ónice|62741053
+La batalla del valle|02154736
+Príncipes de arena|47320615
+La legión del norte|70643152
+El juramento del mar|53471260
+Mundos de polvo|14750362
+El despertar del titán|03745261
+Punto de retorno|57204163
+A través del eclipse|42517036
+La órbita de Atlas|71502463
+El salto imposible|37064251
+Memorias del futuro|05173624
+La expedición final|43716052
+Siete soles|24650731
+Tras el fin del universo|02475136`.split('\n').map((line,i)=>{
+ const [title,m]=line.split('|'),g=Math.floor(i/10),j=i%10
+ const s=[[0,8,6],[1,11,0],[2,3,7],[8,3,11],[4,10,8],[5,10,7],[6,9,2],[11,8,1],[0,5,11],[4,0,10]][g][j%3]
+ const bpm=[96,116,124,92,120,140,116,104,128,124][g]+[0,8,-4,12,4,-8,16,0,8,-4][j]
+ const prog=['05341450','03545034','51400354','03455234','50343510','14500354','43055304','03520534','53040354','03401534'][j]
+ return {title,m,g,s,bpm,prog,key:60+[0,2,-3,5,-5,4,-2,3,-1,1][(j+g*3)%10],minor:[2,3,4,5,8].includes(g)?j!==8:j===3||j===7}
+})
+worlds.push({s:0,bpm:104,title:'Marcha Radetzky',g:10})
 // Johann Strauss Sr., Radetzky-Marsch Op. 228, No.13, p.1 through Fine.
 // Historical score https://commons.wikimedia.org/wiki/File:Radetzky_March,_Op.228_(IA_imslp-march-op228-strauss-sr-johann).pdf
 // Eight subdivisions per cut-time bar. Melody in concert pitch.
 // RUNSIC arrangement, with independent countermelody, bass and broken chords.
 function march(w,band){
  const intro=['ddd.ddd.','f-e-d-c.','bAbcd-F.','a.....fF']
- const A=['f.fFf.fe','f.E.d.fF','f.fFf.fe','f.l.g.gf']
+ const A=['f.fFf.fe','f.e.d.fF','f.fFf.fe','f.l.g.gf']
  const first=['g.l.g.ge','f.l.g.gf','e.r.d.m.','l.lGlmlg']
  const second=['G.u.t---','f.t.s---','r--mlgfe','d.d.d.sr']
  const middle=['s.srs.sr','s.u.m.sr','s.srs.sr','s.u.l.l.','l---g.m.','m---l.f.','l.llg.f.','g.ggf.d.','l---g.m.','m---l.s.','m.mLm.s.','m.mLm.s.','u.uuu.uu','u.fff.ff','f.fFf.fe','f.fFf.fe']
@@ -70,11 +176,12 @@ function march(w,band){
    if(!n)continue
    let dur=1;while(row[k+dur]==='-')dur++
    const q=t+k/4,accent=k%2?.83:k%4?1:1.13
-   if((k===2||k===6)&&row.startsWith('f.fF')||k===6&&row.startsWith('f.E')||k===6&&i===3)
+   if((k===2||k===6)&&row.startsWith('f.fF')||k===6&&row.startsWith('f.e')||k===6&&i===3)
      hit(0,q-.064,79,.062,.087*dynamics,'Corneta')
    if(i>=20&&i<24&&(k===2||k===6)&&n===74)hit(0,q-.062,88,.055,.061,'Flauta')
    const len=dur>1?dur*.236:k%2?.19:.174
    hit(0,q,n+12,len,.139*dynamics*accent,soft?'Flauta':'Corneta')
+   if(i>=36&&k%2===0&&i!==51)hit(3,q+.009,n+12,len*.8,.034*dynamics,'Flauta')
    if((forte||i<4||i===32||i===33)&&k%2===0)hit(3,q+.012,n,len*.91,.045*dynamics,'Violines')
   }
   if(i<4){
@@ -100,7 +207,11 @@ function march(w,band){
      hit(3,q+.506,z,.29,.064*dynamics,'Violines')
      hit(3,q+.513,j?x:y,.27,.046*dynamics,'Violines')
     }
-    if(forte&&!end)hit(5,q,9,.2,.17*(i<44?.82:1))
+    if(forte&&!end){
+      hit(5,q+.008,9,.2,.14*(i<44?.82:1))
+      hit(5,q+.029,9,.17,.072)
+    }
+    if(i>=44&&!end&&j===1)hit(3,q+.51,x+12,.28,.044,'Corneta')
   }
   if(mark||!i)hit(5,t,5,.9,.128)
   for(let j=0;j<2;j++){
@@ -109,6 +220,7 @@ function march(w,band){
     if(!end&&!soft){
      hit(5,q+.49,1,.21,.091*dynamics)
      if(i%4===3&&j)for(let p=0;p<4;p++)hit(5,q+.61+p*.092,1,.08,.032+.014*p)
+    if((i===35||i===50)&&j)for(let r=0;r<8;r++)hit(5,q+r*.125,1,.12,.028+r*.012)
     }
   }
   if(end){
@@ -118,12 +230,206 @@ function march(w,band){
  })
  return {id:100,w,band,B,style:['Marcha · Strauss I',222,42],tracks,E:E.sort((a,b)=>a.t-b.t)}
 }
+// Notes, accompaniment and game events share the same score, in beats.
+// Pairs of arrangements for each musical family. All sounds are synthesized locally.
+const ensembles=[
+ [['Piano','Pizzicato','Bajo','Arpa'],['Piano','Flauta','Bajo','Celesta']],
+ [['Flauta','Guitarra','Bajo','Arpa'],['Mandolina','Flauta','Bajo','Marimba']],
+ [['Piano','Metal','Contrabajo','Vibráfono'],['Metal','Eléctrico','Contrabajo','Piano']],
+ [['Guitarra','Órgano','Contrabajo','Eléctrico'],['Eléctrico','Guitarra','Bajo','Clavi']],
+ [['Sinte','Eléctrico','Sub','Cristal'],['Eléctrico','Sinte','Sub','Celesta']],
+ [['Distorsión','Piano','Púa','Clavi'],['Guitarra','Distorsión','Púa','Piano']],
+ [['Guitarra','Flauta','Contrabajo','Marimba'],['Eléctrico','Cuerda','Contrabajo','Vibráfono']],
+ [['Clavi','Metal','Púa','Eléctrico'],['Metal','Clavi','Bajo','Marimba']],
+ [['Cristal','Cuerda','Sub','Arpa'],['Celesta','Flauta','Bajo','Vibráfono']],
+ [['Órgano','Cuerda','Bajo','Marimba'],['Marimba','Órgano','Sub','Guitarra']],
+ [['Sinte','Clavi','Sub','Celesta'],['Clavi','Sinte','Púa','Cristal']],
+ [['Arpa','Flauta','Pizzicato','Marimba'],['Mandolina','Arpa','Bajo','Cristal']]
+]
 let soloPart=0
 const parts=['Melodía','Respuesta','Bajo','Arpegio']
 const channels=[0,1,2,4]
-function lineUp(){return ['Corneta','Trompa','Contrabajo','Pizzicato']}
+function lineUp(id){
+ const w=worlds[id]
+ if(id===100)return ['Corneta','Trompa','Contrabajo','Pizzicato']
+ if(w.g===8)return id%2?['Metal','Cuerda','Contrabajo','Marimba']:['Flauta','Metal','Bajo','Arpa']
+ if(w.g===3)return id%2?['Cristal','Órgano','Sub','Pizzicato']:['Piano','Flauta','Contrabajo','Celesta']
+ return ensembles[w.s][(id+Math.floor(id/10))%2]
+}
 function voicePart(i){return parts[i]+' · '+song.band[i]}
-function score(){return march(worlds[100],lineUp())}
+function score(id,level){
+ if(id>100)return localScore(id)
+ const band=lineUp(id)
+
+ const w=worlds[id],{s,bpm,key,minor}=w
+ if(id===100)return march(w,band)
+ const style=styles[s].slice(),B=60/bpm,E=[],tracks=[[],[],[],[]],meter=4
+ style[0]=genres[w.g]
+ const scale=minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]
+ const pitch=n=>key+scale[(n+70)%7]+12*Math.floor(n/7)
+ function add(b,n,d,ch,vol=.14){
+  if(b>=bpm-.001||b<0||!Number.isFinite(n))return
+  let e={t:b*B,n,d:Math.min(d*B,60-b*B),ch,vol}
+  E.push(e);if(ch<3||ch===4)tracks[ch===4?3:ch].push(e)
+ }
+ const nearest=(v,notes)=>notes.reduce((p,n)=>Math.abs(n-v)<Math.abs(p-v)?n:p)
+ const octave=(v,n)=>n+12*Math.round((v-n)/12)
+ const pulse=[
+ [[0,.5,1,2,2.5,3],[0,1,1.5,2.5,3]],
+ [[0,.5,1,1.5,2,3],[0,1,2,2.5,3]],
+ [[0,2/3,1,2,2+2/3,3],[0,1,1+2/3,2,3+2/3]],
+ [[0,2/3,1,2+2/3,3],[0,1,1+2/3,2,3]],
+ [[0,.5,1.5,2,3,3.5],[0,.5,1,2.5,3]],
+ [[0,.5,1,1.5,2.5,3],[0,1,1.5,2,2.5,3.5]],
+ [[0,.75,1.5,2,3.5],[0,.5,1.5,2.5,3]],
+ [[0,.75,1,1.75,2.5,3.5],[0,.5,1.5,2.25,3,3.5]],
+ [[0,1.5,2,3],[0,1,2.5]],
+ [[.5,1,1.5,2.5,3],[0,1.5,2,3,3.5]],
+ [[0,.5,1.5,2,2.5,3.5],[0,.5,1,1.5,2.5,3]],
+ [[0,1,1.5,2.5,3],[0,.5,1.5,2,3]]
+ ][s]
+ const bars=Math.ceil(bpm/meter),chords=[],voices=[]
+ let prev=key+7,answer=59,pad=[52,56,60],lastRoot=-1
+ for(let bar=0;bar<bars;bar++){
+  let b=bar*meter,section=Math.floor(bar/4),phase=bar%4,left=bars-bar,last=left===1
+  let bridge=section%4===2&&left>5,chorus=section%4===1||left<=5
+  let power=last?.82:bridge?.79:chorus?1.08:section===0?.89:1
+  let deg=+w.prog[(bar+(bridge?2:0))%8]
+  if(minor&&deg===1)deg=3
+  if(left===2&&w.m)deg=4
+  if(last)deg=0
+  lastRoot=deg
+  let tri=[0,2,4,7,9].map(n=>pitch(n+deg))
+  if(minor&&deg===4&&(left===2||w.g===3)){tri[1]++;tri[4]++}
+
+  const root=tri[0],tones=tri.slice(0,3),pool=tones.flatMap(n=>[-36,-24,-12,0,12,24,36].map(k=>n+k)).filter(n=>n>=36&&n<=89)
+  chords.push(pool)
+  if(w.m){
+    // Present a two-bar hook, answer it, move it up in the chorus and resolve it.
+    let rhythm=last?[0,1,2]:pulse[phase%2]
+    if(last&&bpm-b<3)rhythm=[0]
+    if(w.m&&phase===2&&section%2===1&&!last)rhythm=pulse[1].map(q=>q===1?.75:q)
+    if(bridge)rhythm=phase%2?[0,.5,1.5,2,3]:[0,1,2.5,3.5]
+    if(phase===3&&!last)rhythm=rhythm.filter(q=>q<=3)
+    rhythm.forEach((q,k)=>{
+      let z=(k+(phase%2)*4)%8
+      let f=+w.m[bridge?7-z:z]
+      let degree=f+(chorus?2:0)+(phase===2?1:0)
+      if(section===3&&k%2)degree+=phase%2?-1:1
+      if(section>=4&&!chorus)degree=phase%2?7-f:f+2
+      if(bridge)degree=7-f
+      if(section>=5&&chorus&&phase<2)degree=f+3
+      if(s===11)degree=[0,1,3,4,6,7,8,10][degree%8]
+      let target=pitch(degree)
+      while(target<60)target+=12
+      while(target>82)target-=12
+      let n=q===0||q===2||phase===3&&k===rhythm.length-1?nearest(target,pool):target
+      if(Math.abs(n-prev)>7&&!last)n=octave(prev,n)
+      while(n<55)n+=12;while(n>85)n-=12
+      if(last)n=rhythm.length===1?octave(70,key):[octave(prev,tri[1]),octave(prev,tri[2]),octave(70,key)][k]
+      if(left===2&&k===rhythm.length-1)n=octave(prev,key-1)
+      prev=n
+      const len=(rhythm[k+1]??meter)-q
+      add(b+q,n,len*(last?.99:[5,7,10].includes(s)?.74:.94),0,.156*power*(q===0?1.13:q%1?.87:1))
+    })
+  }
+  // Rhythmic cells use beat positions, including swung eighths and anticipations.
+  const sh=2/3,variant=(phase+Math.floor(id/12)+section)%2
+  const cells=[
+    [[0,1,2,3],[.5,1.5,2.5,3.5]],
+    [[0,1.5,2,3],[0,.5,1.5,2.5,3]],
+    [[0,1,2,3],[sh,1+sh,2+sh,3+sh]],
+    [[0,1+sh,2,3+sh],[0,sh,1+sh,2,3]],
+    [[0,.5,1.5,2,3],[.5,1,1.5,2.5,3.5]],
+    [[0,.5,1.5,2,3,3.5],[0,1,1.5,2.5,3]],
+    [[0,1.5,2,3.5],[.5,1,1.75,2.5,3.25]],
+    [[0,.75,1.5,2.5,3.25],[.5,1,1.75,2.25,3,3.75]],
+    [[0,1.5,3],[.5,1.5,2.5,3.5]],
+    [[0,1.5,2.5,3],[.5,1.5,2.5,3.5]],
+    [[0,.5,1.5,2,2.5,3.5],[.5,1,1.5,2.5,3,3.5]],
+    [[0,.5,1.5,2,3],[.5,1,2,2.5,3.5]]
+  ][s]
+  const hasLead=q=>tracks[0].some(e=>Math.abs(e.t/B-b-q)<.045)
+  const reply=last?[0,1]:cells[variant].filter(q=>q<meter)
+  const motif=w.m
+  const shade=bridge?1.26:chorus?1.08:.87
+  reply.forEach((q,k)=>{
+    let m=+motif[(7-k+phase+8)%8]
+    let aim=56+m+(bridge?6:0)+(phase===3?2:0)
+    const candidates=pool.filter(n=>n>=51&&n<=73&&n!==answer)
+    answer=nearest(aim,candidates.length?candidates:pool)
+    const room=(reply[k+1]??meter)-q
+    add(b+q,answer,Math.min(1.34,room*(bridge?.95:.73)),1,.103*shade*(hasLead(q)?.68:1.13))
+  })
+  let bass=octave(40,root),fifth=octave(bass+6,tones[2]),third=octave(bass+4,tones[1])
+  const walking=s===2||s===3
+  const bassLine=last?[0]:s===2?[0,1,2,3]:s===0?[0,1,2,3].slice(0,meter):s===9?[0,1.5,2,2.75]:cells[0]
+  bassLine.forEach((q,k)=>{
+    const target=[bass,third,fifth,phase===3?third:bass+12]
+    const note=walking?target[k%4]:k===0?bass:k===1&&s!==0?bass:[bass,fifth,bass+12,third][(k+variant+phase)%4]
+    const len=(bassLine[k+1]??meter)-q
+    add(b+q,note,Math.min(1.85,len*([7,10,5].includes(s)?.66:.89)),2,.17*power*(k===0?1.07:.9))
+  })
+  const broken=last?[0,1]:cells[1-variant].filter(q=>q<meter)
+  const shape=[[0,1,2,1,2,0],[2,1,0,1,0,2],[0,2,1,2,0,1],[1,0,2,1,2,0]][(bar+id)%4]
+  broken.forEach((q,k)=>{
+    const n=octave(chorus?75:70,tones[shape[k%6]])
+    add(b+q,n,Math.min(.75,((broken[k+1]??meter)-q)*.81),4,(chorus?.096:.069)*(hasLead(q)?.76:1))
+  })
+  const padPool=pool.filter(n=>n>=48&&n<=69)
+  const used=new Set()
+  pad=pad.map(v=>{let options=padPool.filter(n=>!used.has(n%12));let n=nearest(v,options.length?options:padPool);used.add(n%12);return n}).sort((x,y)=>x-y)
+  const short=[2,6,7,9].includes(s)
+  const stabs=last?[0]:s===9?[.5,1.5,2.5,3.5]:s===6?[0,1.5,3]:short?[1,2.5]:[0]
+  for(let q of stabs)pad.forEach((n,j)=>add(b+q+j*.014,n,last?meter-.07:short?.34:meter-.13,3,(short?.055:.035)*power))
+  if(s!==0&&s!==8){
+    const hits=['','10001000','10000010','10001000','10101010','10011010','10011001','10010100','','00001000','10101010','10010010'][s]
+    const soft=[1,2,6,11].includes(s)
+    for(let k=0;k<8;k++){
+      let t=b+k*.5+(walking&&k%2?1/6:0)
+      if(last&&k>0)break
+      if(hits[k]==='1'&&(!bridge||k===0||k===4))add(t,0,.4,5,(soft?.125:.23)*power)
+      if(!last&&style[6][k]==1)add(t,soft?3:1,.3,5,(soft?.075:.119)*power)
+      if(!last&&(k%2||chorus||level>30))add(t,chorus&&k===7?4:2,.14,5,(k%2?.052:.022)*power)
+      if(phase===3&&k===7&&!last&&!soft)add(t+.23,1,.12,5,.06)
+    }
+    if(!phase&&chorus)add(b,5,.9,5,.042)
+    if(phase===3&&!last&&[4,5,7,10].includes(s))for(let j=0;j<3;j++)add(b+3+j*.25,6+j,.3,5,.094)
+  }
+  if(!last&&chorus&&phase%2===0){
+    const begin=b+meter-1
+    for(let j=0;j<3;j++)add(begin+j/3,octave(72+j*2,tones[j]),.26,6,.046)
+  }
+ }
+ // Keep rests in the tune. Only use chord-aware pickups on the musical grid.
+ for(let ch=0;ch<4;ch++){
+   let arr=tracks[ch],limit=1.01-.44*Math.sqrt((level-1)/100)
+   for(let i=0,l=arr.length;i<l;i++){
+     let u=arr[i],end=arr[i+1]?.t??59.85
+     if(end-u.t<=limit)continue
+     const step=level>=50?.5:1
+     for(let q=Math.ceil((u.t/B+.45)/step)*step;q*B<end-.3*B&&q<bpm-1.6;q+=step){
+       if(q*B-u.t<.27)continue
+       const tone=nearest([68,59,43,73][ch]+(Math.floor(q)%2?2:-2),chords[Math.floor(q/meter)])
+       add(q,tone,.39,channels[ch],ch===2?.115:.078)
+     }
+   }
+   arr.sort((a,b)=>a.t-b.t)
+ }
+ for(const e of E){
+   const beat=e.t/B,bar=Math.floor(beat/meter),local=beat%meter
+   // Accents and contrasting instrumentation through the bridge and final refrain.
+   const phrase=Math.floor(bar/4)%4
+   if(e.ch!==5){
+     e.vol*=(local<.03?1.08:local%1>.1?.91:1)*(.96+.055*Math.sin(beat*.77+id))
+     if(e.ch===0&&phrase===2&&bars-bar>5)e.voice=band[1]
+     if(e.ch===1&&phrase===2&&bars-bar>5)e.voice=band[0]
+     if(bar===bars-1)e.vol*=.94
+   }
+ }
+ return {id,w,style,band,tracks,E:E.sort((a,b)=>a.t-b.t),B}
+}
+
 let ac,buses,master,noise,verb,mute=false,volumes=[.98,.83,.81,.65,.72,.78],waves={}
 // Decaying modes of struck and plucked strings, cached by pitch.
 const resonances=new Map()
@@ -236,18 +542,21 @@ function strike(i,n){
  const t=Math.max(ac.currentTime+.002,zero+n.t),late=t-zero-n.t
  if(late>.26)return
  const l=lanes[i],part=l.part,ev=n.e,remote=online&&i!==seat
+ if(song.local){pulseRecording(part,t,ev);return}
  const punch=(remote?1.12:1.43)+Math.min(.18,(l.combo||0)*.009)
  sound({...ev,accent:true,d:Math.max(.09,ev.d-late),vol:Math.max(ev.vol,[.135,.103,.15,.095][part])},t,punch)
  // Each part has its own attack and response on the same bus.
- const voice=['Violines','Pizzicato','Trompa','Cuerda'][part]
- const shade=[-12,0,12,0][part]
+ const voice=song.id===100?['Violines','Pizzicato','Trompa','Cuerda'][part]:['Celesta','Pizzicato','Púa','Cristal'][part]
+ const shade=[song.id===100?-12:12,0,12,0][part]
  sound({...ev,n:Math.min(96,ev.n+shade),voice,vol:[.046,.075,.09,.062][part],d:.15},t+.006)
  if(l.combo>=4&&l.combo%4===0){
-   const q=song.B/8
-   sound({...ev,n:Math.min(96,ev.n),voice,vol:.046,d:q*.78},t+q)
+   if(song.id===100)return
+   const q=song.B/4
+   sound({...ev,n:Math.min(96,ev.n+12),voice,vol:.060,d:q*.78},t+q)
  }
 }
 function compare8(i,button){
+ if(song.local)return compareRecording(i,button)
  const same=audition?.button===button;endPreview();if(same)return
  audio();mute=false;master.gain.value=.88;nav();mix()
  const begin=ac.currentTime+.055,span=8*song.B,events=song.E.filter(e=>e.t<span)
@@ -281,6 +590,7 @@ function audio(){
  ac.resume()
 }
 function mix(){
+ stopRecording()
  lights=[];meters=[]
  if(buses)buses.forEach(b=>b.disconnect())
  buses=volumes.map((v,i)=>{
@@ -367,6 +677,7 @@ function sound(e,t,boost=1){
  }
 }
 function cue(n,strong=false){
+ if(song.local)return
  const pool=song.E.filter(e=>e.ch===3&&e.t<=time+.06).slice(-3).map(e=>e.n)
  if(!pool.length)return
  const chord=pool.map(v=>v+12*Math.ceil((64-v)/12)).sort((a,b)=>a-b)
@@ -374,7 +685,7 @@ function cue(n,strong=false){
  flourish.forEach((pitch,j)=>sound({ch:4,voice:'Celesta',n:pitch,d:strong?.74:.38,vol:strong?.104:.081},ac.currentTime+j*song.B/6))
 }
 let level=1,players=1,order=[],song,lanes=[],time=0,origin=0,zero,cursor,state='home',scoreTotal=0,lives=3,practice=false,chosen=[0,1,2,0],record=0,awards=[],saved=[0,0],mark=0,flash=0,notice='',turns=[],decks=[],zones=[],now=0
-try{record=+localStorage.getItem('runsic-op228-record')||0;awards=JSON.parse(localStorage.getItem('runsic-op228-awards')||'[]').filter(i=>worlds[i])}catch{}
+try{record=+localStorage.getItem('hex-beta-record')||0;awards=JSON.parse(localStorage.getItem('hex-perfects')||'[]').filter(i=>worlds[i])}catch{}
 function grant(i){let name=worlds[i].title;if(!skins.some(x=>x.name===name))skins.push({name,hex:'hsl('+i*137%360+' 90% 72%)'})}
 awards.forEach(grant)
 let circuits=[],bursts=[]
@@ -487,6 +798,7 @@ function press(L){
    L.v=8/L.f;L.autoUntil=time+.14
  }else return
  let n=L.T.find(e=>e.t>=time)?.n||60
+ if(song.local)return
  sound({ch:channels[L.part],n:airborne?n:n<48?n:n-12,d:airborne?.32:.2,vol:airborne?.108:.074},ac.currentTime)
 }
 function drop(L){if(state==='play'){L.autoUntil=0;L.held=false;L.down=true;L.v=-13;L.deck=false}}
@@ -554,6 +866,7 @@ function nav(){
 let audition=null
 function endPreview(){
  if(!audition)return
+ stopRecording()
  clearInterval(audition.timer);audition.button.textContent=audition.label||'▶';audition.button.setAttribute('aria-pressed','false')
  if(buses)buses.forEach(b=>b.disconnect())
  audition=null
@@ -570,34 +883,35 @@ async function previewSong(i,lv,button,solo=-1){
  button.textContent='Ⅱ';button.setAttribute('aria-pressed','true')
  function schedule(){
    let pos=ac.currentTime-begin
-   if(pos>=60)return endPreview()
-   while(idx<piece.E.length&&piece.E[idx].t<Math.min(60,pos+.18)){
+   if(pos>=(i===100?60:16))return endPreview()
+   while(idx<piece.E.length&&piece.E[idx].t<Math.min(i===100?60:16,pos+.18)){
      let e=piece.E[idx++]
-     if(e.t>=pos-.04)sound(e,Math.max(ac.currentTime,begin+e.t),clamp((60-e.t)*8))
+     if(e.t>=pos-.04)sound(e,Math.max(ac.currentTime,begin+e.t),clamp(((i===100?60:16)-e.t)*6))
    }
  }
- audition={button,label:'▶　Escuchar la orquesta',timer:setInterval(schedule,55)};schedule()
+ audition={button,label:button.dataset.label||'▶',timer:setInterval(schedule,55)};schedule()
 }
-function stop(){endPreview();if(buses)buses.forEach(b=>b.disconnect());gest.clear()}
+function stop(){stopRecording();endPreview();if(buses)buses.forEach(b=>b.disconnect());gest.clear()}
 function screen(mode,html){stop();state=mode;box.innerHTML=html;panel.hidden=false;panel.className=mode==='home'?'home':'';panel.scrollTop=0;nav()}
 function btn(l,f,k='primary'){box.append(button(l,f,k))}
 function row(cls=''){let d=document.createElement('div');d.className='row '+cls;box.append(d);return d}
 function home(local=false){if(local!==true)local=false;
- screen('home','<span class="tag">Concierto · Op. 228</span><h1>RUN<i>SIC</i></h1><h2>Marcha Radetzky</h2><p>Johann Strauss I　·　60 s　·　4 pistas</p>')
+ screen('home','<span class="tag">Cinematic · Vol. 12</span><h1>RUN<i>SIC</i></h1><p>100 temas cinematográficos originales.<br>Final con la Marcha Radetzky.<br>Cuatro pistas para tocar en equipo.</p>')
  if(!local){
  let menu=row();menu.append(button('Local',()=>home(true),'primary'),button('Online',()=>network(),'primary'))
- let options=row();options.append(button('♫　Escuchar',catalog,'minor'),button('Cómo jugar',()=>help(home),'minor'))
+ let options=row();options.append(button('♫　Canciones',catalog,'minor'),button('Cómo jugar',()=>help(home),'minor'))
+ btn('Cine y concierto　↗',films,'minor')
  if(record)box.insertAdjacentHTML('beforeend','<small>Récord　'+record.toLocaleString('es')+'</small>')
  return
  }
  let d=row('switch')
  for(let i of [1,2])d.append(button(i===1?'1 jugador':'2 jugadores',()=>{players=i;home(true)},players===i?'on':''))
- btn('Nueva partida　▶',()=>start(-1,1));btn('Volver',()=>home(),'minor')
- let r=row();r.append(button('♫　Escuchar',catalog,'minor'),button('Cómo jugar',()=>help(home),'minor'))
+ btn('Nueva partida　▶',()=>start());btn('Volver',()=>home(),'minor')
+ let r=row();r.append(button('♫　Canciones',catalog,'minor'),button('Cómo jugar',()=>help(home),'minor'))
  if(record)box.insertAdjacentHTML('beforeend','<small>Récord　'+record.toLocaleString('es')+'</small>')
 }
 function help(back){
- screen('help','<span class="tag">Cómo jugar</span><h2>Sigue las notas</h2><div class="help"><p><b>Toca y mantén</b> al llegar al triángulo dorado para saltar alto. Suelta antes para saltar menos. <b>Vuelve a pulsar en el aire</b> para dar un segundo salto más corto. Se recarga al aterrizar. Desliza hacia abajo para bajar. Toca otra vez mientras estés bajo la plataforma dorada y volverás a subir. Los aros se recorren solos y las flechas de color menta anuncian un turbo breve.</p><p><b>J1 · W / S o espacio</b> controla la melodía arriba. <b>J2 · ↑ / ↓</b> lleva la segunda voz abajo. En móvil, toca tu mitad. Si alguien choca, paráis y reintentáis juntos.</p><p><b>Online v11 · Hasta 4</b> Cada uno controla su pista en su dispositivo. Pulsa «Estoy listo». El anfitrión inicia y reinicia. Si sale, otro jugador toma el mando. Las plazas libres suenan automáticamente. El punto de control se activa cuando todos llegan al segundo 30.</p><p>Evita el rojo. Los trampolines verdes te impulsan. Las notas siguen las líneas y los espacios de la clave de sol o de fa para el bajo. Las flechas pequeñas indican cambios de octava. La ruta alta contiene todas las notas. A los <b>30 s</b> se guarda el progreso.</p><p>Cada jugador debe superar el <b>75 %</b> en 60 s. En campaña, cada choque o canción fallida cuesta una vida del equipo. En ensayo son ilimitadas. Superad el 90 % para ganar un personaje. Vidas extra al completar 5, 20, 50 y 75.</p></div>')
+ screen('help','<span class="tag">Cómo jugar</span><h2>Sigue las notas</h2><div class="help"><p><b>Toca y mantén</b> al llegar al triángulo dorado para saltar alto. Suelta antes para saltar menos. <b>Vuelve a pulsar en el aire</b> para dar un segundo salto más corto. Se recarga al aterrizar. Desliza hacia abajo para bajar. Toca otra vez mientras estés bajo la plataforma dorada y volverás a subir. Los aros se recorren solos y las flechas de color menta anuncian un turbo breve.</p><p><b>J1 · W / S o espacio</b> controla la melodía arriba. <b>J2 · ↑ / ↓</b> lleva la segunda voz abajo. En móvil, toca tu mitad. Si alguien choca, paráis y reintentáis juntos.</p><p><b>Online v12 · Hasta 4</b> Cada uno controla su pista en su dispositivo. Pulsa «Estoy listo». El anfitrión inicia y reinicia. Si sale, otro jugador toma el mando. Las plazas libres suenan automáticamente. El punto de control se activa cuando todos llegan al segundo 30.</p><p>Evita el rojo. Los trampolines verdes te impulsan. Las notas siguen las líneas y los espacios de la clave de sol o de fa para el bajo. Las flechas pequeñas indican cambios de octava. La ruta alta contiene todas las notas. A los <b>30 s</b> se guarda el progreso.</p><p>Cada jugador debe superar el <b>75 %</b> en 60 s. En campaña, cada choque o canción fallida cuesta una vida del equipo. En ensayo son ilimitadas. Superad el 90 % para ganar un personaje. Vidas extra al completar 5, 20, 50 y 75.</p></div>')
  btn('Entendido',back)
 }
 function mixer(){
@@ -607,19 +921,173 @@ function mixer(){
  ;['Melodía · J1','Respuesta · J2','Bajo · J3','Armonía','Percusión','Arpegios · J4'].forEach((name,i)=>{let l=document.createElement('label');l.innerHTML=name+'<input type="range" min="0" max="101" value="'+volumes[i]*100+'">';l.lastChild.oninput=e=>volumes[i]=+e.target.value/100;box.append(l)})
  btn('Volver',()=>{screen(m,'');box.replaceChildren(...old)})
 }
-function catalog(){
- screen('catalog','<span class="tag">Johann Strauss I · Op. 228</span><h2>Marcha Radetzky</h2><p>Arreglo de concierto para RUNSIC · 60 s</p>')
- const listen=button('▶　Escuchar la orquesta',()=>previewSong(100,1,listen),'primary');box.append(listen)
- box.insertAdjacentHTML('beforeend','<p>Ensaya sin perder vidas</p>')
- for(const [name,n] of [['Iniciación',1],['Intermedio',31],['Avanzado',61],['Virtuoso',101]])btn(name,()=>start(100,n),'minor')
+const refs12=[
+ ['Marcha Radetzky','Filarmónica de Viena','ZHGTTvlDavY'],
+ ['Bajo el mar','La Sirenita · Disney Jr. Latinoamérica','DDSerADikPg'],
+ ['Forrest Gump Suite','Forrest Gump · Alan Silvestri','ps_RXJ69iQA'],
+ ['Day One','Interstellar · Hans Zimmer','vPA6T0la6uI'],
+ ['Spacewalk','Passengers · Thomas Newman','kZbf9T_PCgs']]
+const custom12=new Map()
+let playback12=[]
+function films(){
+ if(players>2)players=1
+ screen('films','<span class="tag">Cine y concierto</span><h2>Selección musical</h2><p>Los enlaces abren YouTube. Para jugar los extras locales, carga tu propio audio de al menos 60 s. Se usan los 60 s centrales y cuatro bandas de frecuencia. El audio se queda en este dispositivo durante la sesión.</p>')
+ let choose=row('switch')
+ for(let i of [1,2])choose.append(button(i===1?'1 jugador':'2 jugadores',()=>{players=i;films()},players===i?'on':''))
+ refs12.forEach(([title,label,link],i)=>{
+    const card=document.createElement('div')
+    card.style='padding:13px 0;border-bottom:1px solid #ffffff25;text-align:left'
+    card.innerHTML='<b style="color:#ffdc94">'+(101+i)+'  ·  '+title+'</b><br><small>'+label+'</small><br><a style="color:#83f5ed;display:inline-block;padding:10px 0" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v='+link+'">Escuchar en YouTube</a>'
+    const opts=document.createElement('div');opts.className='row'
+    card.append(opts);box.append(card)
+    if(!i){
+      let b=button('Oír arreglo',()=>previewSong(100,31,b),'minor');b.dataset.label='Oír arreglo'
+      opts.append(b,button('Jugar',()=>start(100,31),'primary'));return
+    }
+    let id=100+i,f=document.createElement('input');f.type='file';f.accept='audio/*';f.hidden=true
+    const load=button(custom12.has(id)?'Cambiar audio':'Cargar mi audio',()=>f.click(),'minor')
+    opts.append(load,f)
+    if(custom12.has(id))opts.append(button('Jugar',()=>start(id,31),'primary'))
+    f.onchange=async()=>{
+      if(!f.files.length)return
+      endPreview();audio();load.disabled=true;load.textContent='Analizando…'
+      try{
+        const buf=await ac.decodeAudioData(await f.files[0].arrayBuffer())
+        if(buf.duration<59.98)throw Error('Mínimo 60 segundos')
+        const record=split12(buf)
+        custom12.set(id,record)
+        worlds[id]={title,bpm:record.bpm,s:[0,6,0,4,8][i]}
+        if(card.isConnected)films()
+      }catch(e){load.disabled=false;load.textContent=e.message==='Mínimo 60 segundos'?e.message:'Prueba otro audio'}
+    }
+ })
  btn('Volver',()=>home(),'minor')
 }
+// Complementary bands add back to the original waveform at unity gain.
+function split12(buf){
+ const rate=buf.sampleRate,len=rate*60,from=Math.max(0,Math.floor((buf.length-len)/2)),nc=Math.min(2,buf.numberOfChannels)
+ const bands=channels.map(()=>ac.createBuffer(nc,len,rate)),hop=Math.round(rate*.01)
+ const env=channels.map(()=>new Float32Array(6010)),cross=env.map(a=>a.slice())
+ const [l,m,h]=[200,850,3100].map(f=>1-Math.exp(-tau*f/rate))
+ for(let i=0;i<nc;i++){
+   const raw=buf.getChannelData(i),dest=bands.map(a=>a.getChannelData(i))
+   let a=0,b=0,c=0
+   for(let j=0;j<len;j++){
+     let x=raw[j+from]||0;a+=l*(x-a);b+=m*(x-b);c+=h*(x-c)
+     dest[0][j]=b-a;dest[1][j]=c-b;dest[2][j]=a;dest[3][j]=x-c
+   }
+   for(let p=0;p<4;p++){
+     const y=dest[p]
+     for(let j=1;j<len;j++){
+       const k=Math.floor(j/hop)
+       env[p][k]+=y[j]*y[j]
+       if(!i&&y[j]>0&&y[j-1]<=0)cross[p][k]++
+     }
+   }
+ }
+ const onset=new Float32Array(6000)
+ const tracks=env.map((a,p)=>{
+   let prev=0,out=[],max=Math.max(...a)
+   if(max<.00001)throw Error('Silencio')
+   const peaks=[]
+   for(let k=1;k<5998;k++){
+     let q=Math.sqrt(a[k]/max),v=Math.max(0,q-prev)
+     prev=.72*prev+.28*q;onset[k]+=v
+     if(q>.017)peaks.push([k,v+q*.044])
+   }
+   const used=new Uint8Array(6000)
+   for(let [k,v] of peaks.sort((a,b)=>b[1]-a[1])){
+     if(used[k]||out.length>=185)continue
+     used.fill(1,Math.max(0,k-20),k+21)
+     let hz=(cross[p][k]+cross[p][k+1]+cross[p][k+2])*rate/(3*hop)
+     let n=clamp(Math.round(69+12*Math.log2(Math.max(32,hz)/440)),30,102)
+     while(n>[81,76,51,86][p])n-=12
+     while(n<[59,55,32,63][p])n+=12
+     out.push({t:k*hop/rate,n,d:.17,ch:channels[p],vol:.12})
+   }
+   if(out.length<24)throw Error('Muy pocas notas')
+   return out.sort((a,b)=>a.t-b.t)
+ })
+ let best=0,bpm=120
+ for(let lag=35;lag<=79;lag++){
+   let x=0;for(let i=lag;i<6000;i++)x+=onset[i]*onset[i-lag]
+   if(x>best){best=x;bpm=Math.round(6000/lag)}
+ }
+ return {bands,tracks,bpm}
+}
+function localScore(id){
+ let rec=custom12.get(id),tracks=rec.tracks.map(a=>a.map(e=>({...e})))
+ return {id,local:true,tracks,E:tracks.flat().sort((a,b)=>a.t-b.t),band:['Medios','Presencia','Graves','Agudos'],style:['Audio local · ≈',224,36],B:60/rec.bpm,w:worlds[id]}
+}
+function stopRecording(){
+ for(let {src} of playback12){try{src.stop()}catch{}src.disconnect()}
+ playback12=[]
+}
+function startRecordingAt(t,compare=-1){
+ const when=compare<0?zero+t:ac.currentTime+.06
+ playback12=custom12.get(song.id).bands.map((buf,i)=>{
+   let src=ac.createBufferSource(),g=ac.createGain()
+   src.buffer=buf;src.connect(g);g.connect(buses[[0,1,2,5][i]])
+   const active=lanes.some(l=>l.part===i)
+   g.gain.value=compare>=0?(compare===i?.02:1):active?.46:1
+   if(compare===i)g.gain.setTargetAtTime(1.22,when+4,.008)
+   src.start(when,t,compare>=0?8:60-t)
+   return {src,g}
+ })
+}
+function pulseRecording(part,t,e){
+ const par=playback12[part]?.g.gain
+ if(!par)return
+ par.cancelScheduledValues(t);par.setTargetAtTime(1.5,t,.009);par.setTargetAtTime(.46,t+.105,.056)
+ lights.push({ch:e.ch,n:e.n,power:1,at:t,hit:true})
+}
+function compareRecording(i,b){
+ const same=audition?.button===b;endPreview();if(same)return
+ audio();mix();startRecordingAt(0,lanes[i].part)
+ const label=b.textContent;b.textContent='■  Sin la banda · 4 s'
+ const timer=setInterval(()=>{if(!audition)return;const t=performance.now()-audition.at;if(t>=8100)endPreview();else if(t>4060)b.textContent='■  Con la banda · 4 s'},75)
+ audition={button:b,label,at:performance.now(),timer}
+}
+
+function catalog(){
+ screen('catalog','<span class="tag">Sesión libre</span><h2>101 piezas</h2><p>Pulsa ▶ para escuchar 16 segundos (60 en la Marcha) o elige el título para jugar sin gastar vidas.</p><label>Nivel <b>1</b><input type="range" min="1" max="101" value="1"></label><div class="list"></div>')
+ let finalBtn=button('★　101　Marcha Radetzky',()=>start(100,101),'minor')
+ $('.list').before(finalBtn)
+ let el=$('input'),report=document.createElement('p');$('.list').before(report)
+ function study(){
+ $('label b').textContent=el.value
+ let oldCircuits=circuits,oldBursts=bursts,initial=level,old=song,originalL=lanes,turn=turns,deck=decks,zone=zones
+ level=+el.value
+ let count=0,total=0
+ for(let id=0;id<101;id++){
+ plan(id)
+ count+=lanes.reduce((z,l)=>z+l.H.filter(o=>!o.h.pad).length,0)
+ total+=lanes.reduce((z,l)=>z+l.N.length,0)
+ }
+ report.innerHTML='<b>Media por jugador</b> · '+Math.round(total/(players*101))+' notas · '+Math.round(count/(players*101))+' obstáculos<br>'+turns.length+' giros · '+decks.length+' plataformas altas'+(zones.length?' · Gravedad variable':'')
+ circuits=oldCircuits;bursts=oldBursts;level=initial;song=old;lanes=originalL;turns=turn;decks=deck;zones=zone
+ }
+ el.oninput=()=>{$('label b').textContent=el.value};el.onchange=()=>{endPreview();study()};study()
+ ;Array.from({length:101},(_,j)=>j).forEach((i,pos)=>{let w=worlds[i]
+ let line=document.createElement('div');line.style='display:flex;gap:6px;align-items:stretch'
+ let listen=button('▶',()=>previewSong(i,+el.value,listen))
+ listen.style='flex:0 0 46px;padding:0;text-align:center;color:#ffbb70'
+ listen.setAttribute('aria-label','Escuchar '+w.title)
+ line.append(listen,button(String(pos+1).padStart(2,'0')+'　'+w.title+'<small>'+(genres[w.g]||'Strauss I · op. 228')+' · '+w.bpm+' BPM</small>',()=>start(i,+el.value)))
+ $('.list').append(line)
+ })
+ btn('Volver',home,'minor')
+}
 function start(id=-1,num=1){
- practice=id>=0;level=num;scoreTotal=0;lives=3;order=[100]
- plan(100);brief()
+ practice=id>=0;level=num;scoreTotal=0;lives=3
+ order=worlds.slice(0,100).map((_,i)=>i)
+ for(let i=99;i>0;i--){let j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+ order.push(100)
+ if(practice)order[level-1]=id
+ plan(order[level-1]);brief()
 }
 function brief(){
- screen('brief','<span class="tag">'+(practice?'Ensayo':'Concierto')+'</span><h2>'+song.w.title+'</h2><small>'+song.style[0]+' · '+song.w.bpm+' BPM · 60 s</small>')
+ screen('brief','<span class="tag">'+(practice?'Ensayo':'Nivel '+String(level).padStart(2,'0')+' / 101')+'</span><h2>'+song.w.title+'</h2><small>'+song.style[0]+' · '+song.w.bpm+' BPM · 60 s</small>')
  box.insertAdjacentHTML('beforeend','<small style="display:block;margin:6px;color:#93fff0">'+(level<=10?40:level<=30?55:level<=60?70:level<=90?85:100)+' % de notas jugables</small>')
  let d=row()
  lanes.forEach(L=>{let i=L.i,b=button('',()=>{chosen[i]=(chosen[i]+1)%skins.length;paint()},'skin');function paint(){let sk=skins[chosen[i]];b.innerHTML='J'+(i+1)+' · '+song.band[L.part]+'<br>'+L.N.length+' notas';b.append(creatureArt(sk).cloneNode());b.lastChild.getContext('2d').drawImage(creatureArt(sk),0,0);b.insertAdjacentHTML('beforeend','‹ '+sk.name+' ›')}paint();d.append(b)})
@@ -628,7 +1096,7 @@ function brief(){
    const choices=document.createElement('div')
    choices.style='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0'
    song.band.forEach((v,j)=>{
-     let b=button(parts[j]+'<br><span style="font-size:12px;opacity:.82">'+v+'</span>',()=>{endPreview();soloPart=j;plan(song.id);brief()})
+     let b=button((song.local?'Banda '+(j+1):parts[j])+'<br><span style="font-size:12px;opacity:.82">'+v+'</span>',()=>{endPreview();soloPart=j;plan(song.id);brief()})
      const active=j===soloPart
      b.setAttribute('aria-pressed',String(active))
      b.style='padding:8px 4px;line-height:1.28;text-align:center;border-radius:13px;font-size:14px;'+(active?'color:#151224;background:#69f6e5;box-shadow:0 0 15px #44dec429':'color:#e6e5ff;background:#ffffff0b;border:1px solid #ffffff25')
@@ -645,7 +1113,8 @@ async function play(t,resume=false){
  audio();mix();gest.clear()
  if(!resume){origin=time=t;mark=t;flash=0;if(!t)saved=lanes.map(()=>0);lanes.forEach(L=>resetLane(L,t,saved[L.i]))}
  zero=ac.currentTime-(online?audioDelay():0)+(online?(room.at-synced())/1000+(resume?t-room.from:0):resume?.015:2.35)-t;cursor=song.E.findIndex(e=>e.t>=t);if(cursor<0)cursor=song.E.length
- if(!resume)for(let k=0;k<3;k++)sound({ch:4,n:60+(k===2?7:0),vol:.11,d:.12},zero+t-2.25+k*.75)
+ if(song.local)startRecordingAt(t)
+ if(!resume)for(let k=0;k<3;k++)sound({ch:4,voice:song.local?'Celesta':undefined,n:60+(k===2?7:0),vol:.11,d:.12},zero+t-2.25+k*.75)
  panel.hidden=true;state=resume?'play':'count';nav()
 }
 function pause(){
@@ -661,20 +1130,20 @@ function crash(L){
  btn('Reintentar desde '+(time>=30?'30':'0')+' s',()=>play(time>=30?30:0));btn('Desde el principio',()=>play(0),'minor');btn('Salir',()=>askExit(()=>home()),'minor')
 }
 function finish(){if(online)return halt('done')
- let ratio=Math.min(...lanes.map(l=>l.count/totalFor(l.i))),ok=ratio>.75,pts=lanes.reduce((z,l)=>z+l.count*100,0),reward=ratio>.9&&!awards.includes(song.id),bonus=ok&&!practice&&[5,20,50,75].includes(level)
- if(reward){grant(song.id);awards.push(song.id);try{localStorage.setItem('runsic-op228-awards',JSON.stringify(awards))}catch{}}
+ let ratio=Math.min(...lanes.map(l=>l.count/totalFor(l.i))),ok=ratio>.75,pts=lanes.reduce((z,l)=>z+l.count*100,0),reward=!song.local&&ratio>.9&&!awards.includes(song.id),bonus=ok&&!practice&&[5,20,50,75].includes(level)
+ if(reward){grant(song.id);awards.push(song.id);try{localStorage.setItem('hex-perfects',JSON.stringify(awards))}catch{}}
  if(!ok&&!practice)lives--
  screen('result','<span class="tag">'+(practice?'Ensayo':'Nivel '+level+' · '+lives+' ♥')+'</span><h2>'+(ok?'¡Conseguido!':'Objetivo pendiente')+'</h2>'+lanes.map(l=>'<p>J'+(l.i+1)+' · '+l.count+' / '+l.N.length+'　<b>'+(100*l.count/totalFor(l.i)).toFixed(1)+' %</b></p>').join('')+'<p>+'+pts+' puntos '+(bonus?' · +1 vida':'')+(reward?'<br>Nuevo personaje · '+song.w.title:'')+'</p>')
  if(ok){mix();cue(60,true)}
  if(!lives){btn('Ver puntuación',()=>finale(false));return}
- if(practice)btn('Cambiar dificultad',catalog)
- else if(ok)btn('Ver puntuación',()=>{scoreTotal+=pts;finale(true)})
+ if(practice)btn('Elegir canción',song.local?films:catalog)
+ else if(ok)btn(level===101?'Ver puntuación':'Siguiente nivel　▶',()=>{scoreTotal+=pts;if(bonus)lives++;if(level===101)finale(true);else{level++;plan(order[level-1]);brief()}})
  btn('Repetir canción',()=>play(0),!practice&&!ok?'primary':'minor')
  if(!practice)btn('Terminar',()=>askExit(()=>{if(ok)scoreTotal+=pts;finale(false)}),'minor')
 }
 function finale(win){
- record=Math.max(record,scoreTotal);try{localStorage.setItem('runsic-op228-record',record)}catch{}
- screen('final','<span class="tag">'+(win?'Concierto superado':'Fin de partida')+'</span><h2>Puntuación final</h2><div class="big">'+scoreTotal.toLocaleString('es')+'</div><p>Récord · '+record.toLocaleString('es')+'</p>');btn('Volver al inicio',home)
+ record=Math.max(record,scoreTotal);try{localStorage.setItem('hex-beta-record',record)}catch{}
+ screen('final','<span class="tag">'+(win?'101 niveles superados':'Fin de partida')+'</span><h2>Puntuación final</h2><div class="big">'+scoreTotal.toLocaleString('es')+'</div><p>Récord · '+record.toLocaleString('es')+'</p>');btn('Volver al inicio',home)
 }
 const gest=new Map()
 cv.onpointerdown=e=>{if(state!=='play')return;cv.setPointerCapture(e.pointerId);let L=lanes[online?seat:players===2&&e.clientY>innerHeight/2?1:0];gest.set(e.pointerId,{L,y:e.clientY});press(L)}
@@ -718,7 +1187,8 @@ function tick(){
  if(online&&e.t+zero<ac.currentTime-.07)continue
  const lane=channels.indexOf(e.ch)
  const played=e.note&&(!online||room.live[lane])
- const gain=played?.12:lane>0&&lane>=players?.85:1
+ if(song.local){if(!played)lights.push({at:zero+e.t,ch:e.ch,n:e.n,power:.72});continue}
+ const gain=played?(song.id===100?.12:.055):lane>0&&lane>=players?.85:1
  sound(e,Math.max(ac.currentTime,zero+e.t),gain)
  }
  if(state==='count')return
@@ -1295,7 +1765,7 @@ function failure(msg){
  box.querySelector('p').textContent=msg;btn('Volver a online',()=>network());btn('Inicio',home,'minor')
 }
 function network(code=''){
- screen('online','<span class="tag">Online v11 · Hasta 4</span><h2>Toca en grupo</h2><p>Cada jugador interpreta una pista. Si alguien choca, todos paráis y el anfitrión reinicia.</p>')
+ screen('online','<span class="tag">Online v12 · Hasta 4</span><h2>Toca en grupo</h2><p>Cada jugador interpreta una pista. Si alguien choca, todos paráis y el anfitrión reinicia.</p>')
  btn('Crear partida',createMenu)
  let r=row();r.append(button('Buscar partida',()=>connect({type:'list'})))
  box.insertAdjacentHTML('beforeend','<form class="row"><input aria-label="Código de sala" placeholder="Código de 6 cifras" inputmode="numeric" maxlength="6" required pattern="[0-9]{6}"><button>Entrar</button></form>')
@@ -1351,7 +1821,7 @@ function connect(payload){
  if(ws!==socket)return
  let m=JSON.parse(e.data);lastSeen=performance.now()
  if(m.type==='hello'){
- if(m.protocol!==11)return failure('Versiones distintas. Espera al despliegue de Render y recarga el juego en todos los dispositivos.')
+ if(m.protocol!==12)return failure('Versiones distintas. Espera al despliegue de Render y recarga el juego en todos los dispositivos.')
  hello=true;attempt=0;ping();for(let j=1;j<6;j++)setTimeout(ping,110*j);transmit(payload.type,payload);return
  }
  if(m.type==='pong')return measure(m)
@@ -1437,7 +1907,7 @@ function updateRoom(m){
  play(m.from);return
  }
  const result=m.result,done=m.stage==='final',host=seat===m.host
- if(result?.reward&&result.counts[seat]!=null&&!awards.includes(m.song)){grant(m.song);awards.push(m.song);try{localStorage.setItem('runsic-op228-awards',JSON.stringify(awards))}catch{}}
+ if(result?.reward&&result.counts[seat]!=null&&!awards.includes(m.song)){grant(m.song);awards.push(m.song);try{localStorage.setItem('hex-perfects',JSON.stringify(awards))}catch{}}
  let title=done?'Fin de partida':result?(result.ok?'¡Conseguido!':'Objetivo pendiente'):m.reason||song.w.title
  screen('room','<span class="tag">Sala '+m.code+'</span><h2></h2><small>Nivel '+level+' · '+lives+' ♥ · '+scoreTotal+' pts</small><div class="band"></div>')
  box.querySelector('h2').textContent=title
@@ -1450,7 +1920,7 @@ function updateRoom(m){
  b.insertAdjacentHTML('beforeend','<span style="color:'+colors[i]+'">J'+(i+1)+' · '+instruments()[i]+(i===seat?' (tú)':'')+'</span><span>'+status+'</span>')
  $('.band').append(b)
  })
- if(done){record=Math.max(record,scoreTotal);try{localStorage.setItem('runsic-op228-record',record)}catch{};btn('Volver al inicio',exitOnline);return}
+ if(done){record=Math.max(record,scoreTotal);try{localStorage.setItem('hex-beta-record',record)}catch{};btn('Volver al inicio',exitOnline);return}
  let all=m.connected.every((v,i)=>!v||m.ready[i])
  let hint=result?(result.bonus?'¡Vida extra! ':'')+(result.reward?'Personaje desbloqueado. ':'')+(result.ok?'Todos habéis superado el 75 %.':'Cada jugador debe superar el 75 %.'):(song.w.bpm+' BPM · '+song.w.title+'<br>Toca tu personaje para cambiarlo. Doble salto con dos toques. Desliza para bajar.')
  const waiting=m.connected.flatMap((v,i)=>v&&!m.ready[i]?['J'+(i+1)]:[])
