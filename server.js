@@ -7,12 +7,12 @@ const html = readFileSync(__dirname+'/index.html');
 const server = http.createServer((req,res)=>{
   res.setHeader('Cache-Control','no-store');
   const path=req.url.split('?')[0];
-  if(path==='/health')return res.end('RUNSIC online v8');
+  if(path==='/health')return res.end('RUNSIC online v9');
   if(path!=='/'&&path!=='/index.html'){res.writeHead(404);return res.end()}
   res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);
 });
 const wss=new WebSocketServer({server,path:'/play',maxPayload:2048,perMessageDeflate:false});
-const rooms=new Map(),protocol=8;
+const rooms=new Map(),protocol=9;
 const send=(s,data)=>{if(s?.readyState===1)s.send(JSON.stringify(data))};
 const present=r=>r.p.filter(p=>p?.s);
 const active=r=>present(r).filter(p=>p.live);

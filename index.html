@@ -427,7 +427,7 @@ function strike(i,n){
  if(late>.26)return
  const l=lanes[i],part=l.part,ev=n.e,remote=online&&i!==seat
  const punch=remote?.96:1.41
- sound({...ev,d:Math.max(.09,ev.d-late),vol:Math.max(ev.vol,[.135,.103,.15,.095][part])},t,punch)
+ sound({...ev,accent:true,d:Math.max(.09,ev.d-late),vol:Math.max(ev.vol,[.135,.103,.15,.095][part])},t,punch)
  // Short answering harmonics belong to the same instrument bus.
  if(!remote&&l.combo>=4&&l.combo%4===0){
    sound({...ev,n:Math.min(96,ev.n+12),voice:part===2?'Púa':part===1?'Marimba':'Celesta',vol:.067,d:.19},t+.008)
@@ -467,9 +467,11 @@ function audio(){
  ac.resume()
 }
 function mix(){
+ lights=[];meters=[]
  if(buses)buses.forEach(b=>b.disconnect())
  buses=volumes.map((v,i)=>{
    let g=ac.createGain();g.gain.value=v;g.connect(master)
+   if(i===0||i===2){let an=ac.createAnalyser();an.fftSize=512;g.connect(an);meters[i]=[an,new Float32Array(512)]}
    if(i<2||i===3||i===5)g.connect(verb)
    return g
  })
@@ -477,6 +479,10 @@ function mix(){
 function sound(e,t,boost=1){
  if(!ac||mute)return
  let {ch,n,d,vol}=e,k=e.voice||[song.band[0],song.band[1],song.band[2],'Coro',song.band[3],'Kit','Flauta'][ch],ss=['Flauta','Metal','Coro','Órgano','Sinte'].includes(k)
+ if((state==='play'||state==='count')&&Number.isFinite(t)){
+   const power=clamp(vol*boost*10*volumes[[0,1,2,3,5,4,3][ch]])
+   if(power>0)lights.push({at:t,n,ch,power,hit:e.accent})
+ }
  let out=buses[[0,1,2,3,5,4,3][ch]],g=ac.createGain(),p=ac.createStereoPanner()
  p.pan.value=[-.085,.32,0,.03,-.39,.02,.4][ch]+(ch===3?(n%5-2)*.14:0);p.connect(out)
  if(ch===5){
@@ -536,31 +542,69 @@ let level=1,players=1,order=[],song,lanes=[],time=0,origin=0,zero,cursor,state='
 try{record=+localStorage.getItem('hex-beta-record')||0;awards=JSON.parse(localStorage.getItem('hex-perfects')||'[]').filter(i=>worlds[i])}catch{}
 function grant(i){let name=worlds[i].title;if(!skins.some(x=>x.name===name))skins.push({name,hex:'hsl('+i*137%360+' 90% 72%)'})}
 awards.forEach(grant)
-const diff=()=>Math.sqrt((level-1)/99),accel=()=>.025+.04*(level-1)/99,speed=t=>8.7+accel()*(t-origin),dist=t=>(t-origin)*(8.7+accel()*.5*(t-origin)),hill=t=>(.64+diff()*.54)*Math.sin(t*.81+song.id)+.45*Math.sin(t*1.49)
+let circuits=[],bursts=[]
+const smooth=x=>{x=clamp(x);return x*x*(3-2*x)}
+const diff=()=>Math.sqrt((level-1)/99),accel=()=>.025+.04*(level-1)/99
+// Integral of the smooth speed ramp. World distances and judgement use the same clock.
+function extra(t){
+ let x=0
+ for(const q of bursts){
+   if(t<=q.a)continue
+   if(t>=q.b){x+=q.area;continue}
+   const r=q.r,k=Math.min(t-q.a,q.b-t)
+   const z=k>=r?k-r/2:k**3/(r*r)*(1-.5*k/r)
+   x+=t<(q.a+q.b)/2?z*q.strength:q.area-z*q.strength
+ }
+ return x
+}
+function impulse(t){for(const q of bursts)if(t>q.a&&t<q.b)return q.strength*smooth(Math.min(t-q.a,q.b-t)/q.r);return 0}
+const speed=t=>8.7+accel()*(t-origin)+impulse(t)
+const dist=t=>(t-origin)*(8.7+accel()*.5*(t-origin))+extra(t)-extra(origin)
+const hill=t=>(.64+diff()*.54)*Math.sin(t*.81+song.id)+.45*Math.sin(t*1.49)
+const staffStep=.12
+function spelling(n,bass){
+ // Middle lines B4 and D3. Octave signs keep large leaps in reach.
+ let delta=Math.floor(n/12)*7+[0,0,1,1,2,3,3,4,4,5,5,6][n%12]-(bass?29:41),oct=0
+ while(delta>6){delta-=7;oct++}
+ while(delta< -6){delta+=7;oct--}
+ return {delta,oct,sharp:[1,3,6,8,10].includes(n%12)}
+}
 const zone=t=>zones.find(z=>t>=z[0]&&t<z[1])?.[2],flight=t=>zone(t)==='Agua'?1.43:zone(t)==='Órbita'?1.65:1.16
 function angle(t){for(let [a,b,x] of turns)if(t>a&&t<b){let k=clamp(Math.min(t-a,b-t)/1.8);return x*k*k*(3-2*k)}return 0}
 function arc(k){return k>0&&k<1?12*k*(1-k):0}
 function plan(id){
  song=score(id,level);song.id=id
  let R=rng(593+id*57+level*37),d=diff(),a=12+R()*3,b=39+R()*3
- turns=[];zones=[];decks=[]
- if(level>1)turns.push([a,a+9,pick(level<6?[-.55,.55]:[-1.57,1.57,-1.57,Math.PI],R)])
- if(level>=10)turns.push([b,b+10,pick([Math.PI,-1.57,1.57],R)])
- if(level>=4)zones.push([32,39,id%2?'Agua':'Órbita'])
- if(level>=3)decks.push([23.8,27.8]);if(level>=20)decks.push([52,56.5])
+ turns=[];zones=[];decks=[];circuits=[];bursts=[]
+ const beat=x=>Math.round(x/song.B)*song.B
+ const variant=(id+level*3)%6
+ function loop(x,shape){
+   let a=beat(x),duration=beat((shape===3?5.2:3.85)-.56*d)
+   circuits.push({a,b:a+duration,shape})
+ }
+ function turbo(x,length){
+   let a=beat(x),b=a+beat(length),r=Math.min(.57,(b-a)*.28),strength=2.65+R()*.7+d*1.15
+   bursts.push({a,b,r,strength,area:strength*(b-a-r)})
+ }
+ const early=level===1||variant!==2&&variant!==5
+ const late=!early||level>=7&&variant%2===0
+ if(early)loop(11.9+R()*1.7,level>=12&&variant===4?3:variant%3)
+ else turns.push([a,a+8,pick(level<6?[-.65,.65]:[-1.57,1.57,Math.PI],R)])
+ if(late)loop(41.8+R()*1.6,level>=14&&variant===5?3:(variant+2)%3)
+ else if(level>1)turns.push([40.8,49.3,pick(level<5?[-.63,.63]:[Math.PI,-1.57,1.57],R)])
+ if(level>=4)zones.push([32,38.5,id%2?'Agua':'Órbita'])
+ decks.push([beat(22.4+R()*.85),beat(27.65)])
+ if(level>=6||variant===2)decks.push([beat(51.5),beat(56.1)])
+ turbo(5+R()*1.2,2.1+R()*.8)
+ turbo(33+R()*1.5,2.6+R()*.65)
+ if(level>2||variant%2)turbo(53.8+R(),2.3)
+ if(level>=12)turbo(18.9,1.85)
  lanes=Array.from({length:players},(_,i)=>{
  const part=players===1?soloPart:i,T=song.tracks[part]
  let H=[],N=[],next=3+i*.4,prev=-10,last=-1,seed=rng(527+id*11+level*591+i*41),pool=[0,3,7,6,9,1,22,23,12,10,4,5,8,2,14,24,15,11,26,17,13,18,28,19,20,27,21,25].slice(0,12+Math.floor(16*d)),bag=[]
- const heights=T.map(e=>e.n).sort((a,b)=>a-b)
- const rank=n=>heights.findIndex(v=>v>=n)/heights.length+heights.filter(v=>v===n).length/(2*heights.length)
- function staff(z,n){
-   const band=Math.min(2,Math.floor(rank(n)*3))
-   const center=z<.15?2:Math.round((z+.54)/.38)
-   return .38*(center+band-1)-.54
- }
  for(let e of T){
  let t=e.t,f=flight(t),gap=4.4-d*3.14-.18*t/60
- if(t<next||t>58.45||t>28.55&&t<32||turns.some(([x,y])=>Math.min(Math.abs(t-x-.9),Math.abs(t-y+.9))<1.53)||decks.some(([x,y])=>t>x-1.6&&t<y+1.4)||zones.some(([x,y])=>Math.min(Math.abs(t-x),Math.abs(t-y))<1))continue
+ if(t<next||circuits.some(q=>t>q.a-1.72&&t<q.b+1.85)||bursts.some(q=>Math.abs(t-q.a)<.46)||t>58.45||t>28.55&&t<32||turns.some(([x,y])=>Math.min(Math.abs(t-x-.9),Math.abs(t-y+.9))<1.53)||decks.some(([x,y])=>t>x-1.6&&t<y+1.4)||zones.some(([x,y])=>Math.min(Math.abs(t-x),Math.abs(t-y))<1))continue
  if(!bag.length)bag=pool.slice()
  let candidates=bag.filter(k=>k!==last&&!(HAZARDS[k].air&&HAZARDS[last]?.air))
  if(!candidates.length)candidates=bag.filter(k=>k!==last)
@@ -568,15 +612,16 @@ function plan(id){
  bag.splice(bag.indexOf(type),1)
  let h=HAZARDS[type];H.push({t,h,f,start:t-f/2});next=t+Math.max(f+.25,gap)+seed()*.24;last=type
  }
- function ideal(t){for(let [x,y] of decks)if(t>=x-.58&&t<y+.44)return t<x?arc((t-x+.58)/1.16):t<y?Math.max(2,arc((t-x+.58)/1.16)):Math.max(0,2-12*((t-y)/1.16)**2)
+ function ideal(t){for(let [x,y] of decks)if(t>=x-.58&&t<y+.475)return t<x?arc((t-x+.58)/1.16):t<y?Math.max(2,arc((t-x+.58)/1.16)):Math.max(0,2-12*((t-y)/1.16)**2)
  for(let o of H)if(!o.h.air&&Math.abs(t-o.t)<o.f*.5)return arc((t-o.start)/o.f)
  return 0}
  for(let e of T){
  let t=e.t,near=H.some(o=>Math.abs(o.t-t)<.04),z=ideal(t)
  if(t<.88||t>=29.82&&t<30.85||t-prev<.29-.145*d||!near&&seed()>.81+.18*d&&t-prev<.7)continue
- e.note={t,z:staff(z,e.n),low:staff(0,e.n),n:e.n,e,alt:decks.some(([x,y])=>t>x+.55&&t<y-.3)&&N.length%2===0};N.push(e.note);prev=t
+ const written=spelling(e.n,part===2),dy=written.delta*staffStep
+ e.note={t,z:z+dy,low:dy,written,n:e.n,e,alt:decks.some(([x,y])=>t>x+.55&&t<y-.3)&&N.length%2===0};N.push(e.note);prev=t
  }
- return {i,H,N,T,part}
+ return {i,H,N,T,part,ideal}
  })
 }
 function resetLane(L,t,count){
@@ -589,8 +634,13 @@ function leap(L,t){L.jumps=1;L.autoUntil=0;L.f=flight(t);L.start=t;L.v=12/L.f;L.
 function press(L){
  if(state!=='play'||online&&room.from+(synced()-room.at)/1000<time-.03)return
  L.held=true
- const airborne=!L.deck&&(L.z>0||L.v>0)
- if(!airborne)leap(L,time)
+ const under=decks.some(([a,b])=>time>=a&&time<b)&&!L.deck&&(L.down||L.z<.06)
+ const airborne=!under&&!L.deck&&(L.z>0||L.v>0)
+ if(under){
+   leap(L,time)
+   L.v=Math.sqrt(2*24/(L.f*L.f)*Math.max(.18,2.16-L.z))
+   L.autoUntil=time+L.v*L.f*L.f/24+.02
+ }else if(!airborne)leap(L,time)
  else if(L.jumps<2){
    L.jumps=2;L.start=L.boost=time;L.down=false
    L.v=8/L.f;L.autoUntil=time+.14
@@ -598,10 +648,10 @@ function press(L){
  let n=L.T.find(e=>e.t>=time)?.n||60
  sound({ch:channels[L.part],n:airborne?n:n<48?n:n-12,d:airborne?.32:.2,vol:airborne?.108:.074},ac.currentTime)
 }
-function drop(L){if(state==='play'){L.held=false;L.down=true;L.v=-13;L.deck=false}}
+function drop(L){if(state==='play'){L.autoUntil=0;L.held=false;L.down=true;L.v=-13;L.deck=false}}
 function step(L,t,dt,testing=false){
  while(L.musicIndex<L.T.length&&L.T[L.musicIndex].t<t)L.musicIndex++;let x=dist(t),floor=decks.some(([a,b])=>t>=a&&t<b)
- if(L.deck&&!floor)L.deck=false
+ if(L.deck&&!floor){L.deck=false;L.held=false;L.f=1.16;for(const [,end] of decks)if(t>=end&&t-dt<=end)dt=t-end}
  
  if(!L.deck){
  let g=24/L.f**2
@@ -619,7 +669,7 @@ function step(L,t,dt,testing=false){
  return true
 }
 // Distances in track coordinates. Each visible note head has its own centre.
-const reachX=.78,reachY=.66
+const reachX=.78,reachY=.81
 function collectNearby(L,t,x,testing){
  while(L.index<L.N.length){
    const n=L.N[L.index],dx=dist(n.t)-x
@@ -706,7 +756,7 @@ function home(local=false){if(local!==true)local=false;
  if(record)box.insertAdjacentHTML('beforeend','<small>Récord　'+record.toLocaleString('es')+'</small>')
 }
 function help(back){
- screen('help','<span class="tag">Cómo jugar</span><h2>Sigue las notas</h2><div class="help"><p><b>Toca y mantén</b> al llegar al triángulo dorado para saltar alto. Suelta antes para saltar menos. <b>Vuelve a pulsar en el aire</b> para dar un segundo salto más corto. Se recarga al aterrizar. Desliza hacia abajo para caer o bajar de plataforma.</p><p><b>J1 · W / S o espacio</b> controla la melodía arriba. <b>J2 · ↑ / ↓</b> lleva la segunda voz abajo. En móvil, toca tu mitad. Si alguien choca, paráis y reintentáis juntos.</p><p><b>Online v8 · Hasta 4</b> Cada uno controla su pista en su dispositivo. Pulsa «Estoy listo». El anfitrión inicia y reinicia. Si sale, otro jugador toma el mando. Las plazas libres suenan automáticamente. El punto de control se activa cuando todos llegan al segundo 30.</p><p>Evita el rojo. Los trampolines verdes te impulsan. Las notas graves van abajo y las agudas arriba dentro de cada tramo. La ruta alta contiene todas las notas. A los <b>30 s</b> se guarda el progreso.</p><p>Cada jugador debe superar el <b>75 %</b> en 60 s. En campaña, cada choque o canción fallida cuesta una vida del equipo. En ensayo son ilimitadas. Superad el 90 % para ganar un personaje. Vidas extra al completar 5, 20, 50 y 75.</p></div>')
+ screen('help','<span class="tag">Cómo jugar</span><h2>Sigue las notas</h2><div class="help"><p><b>Toca y mantén</b> al llegar al triángulo dorado para saltar alto. Suelta antes para saltar menos. <b>Vuelve a pulsar en el aire</b> para dar un segundo salto más corto. Se recarga al aterrizar. Desliza hacia abajo para bajar. Toca otra vez mientras estés bajo la plataforma dorada y volverás a subir. Los aros se recorren solos y las flechas de color menta anuncian un turbo breve.</p><p><b>J1 · W / S o espacio</b> controla la melodía arriba. <b>J2 · ↑ / ↓</b> lleva la segunda voz abajo. En móvil, toca tu mitad. Si alguien choca, paráis y reintentáis juntos.</p><p><b>Online v9 · Hasta 4</b> Cada uno controla su pista en su dispositivo. Pulsa «Estoy listo». El anfitrión inicia y reinicia. Si sale, otro jugador toma el mando. Las plazas libres suenan automáticamente. El punto de control se activa cuando todos llegan al segundo 30.</p><p>Evita el rojo. Los trampolines verdes te impulsan. Las notas siguen las líneas y los espacios de la clave de sol o de fa para el bajo. Las flechas pequeñas indican cambios de octava. La ruta alta contiene todas las notas. A los <b>30 s</b> se guarda el progreso.</p><p>Cada jugador debe superar el <b>75 %</b> en 60 s. En campaña, cada choque o canción fallida cuesta una vida del equipo. En ensayo son ilimitadas. Superad el 90 % para ganar un personaje. Vidas extra al completar 5, 20, 50 y 75.</p></div>')
  btn('Entendido',back)
 }
 function mixer(){
@@ -721,7 +771,7 @@ function catalog(){
  let el=$('input'),report=document.createElement('p');$('.list').before(report)
  function study(){
  $('label b').textContent=el.value
- let initial=level,old=song,originalL=lanes,turn=turns,deck=decks,zone=zones
+ let oldCircuits=circuits,oldBursts=bursts,initial=level,old=song,originalL=lanes,turn=turns,deck=decks,zone=zones
  level=+el.value
  let count=0,total=0
  for(let id=0;id<100;id++){
@@ -730,7 +780,7 @@ function catalog(){
  total+=lanes.reduce((z,l)=>z+l.N.length,0)
  }
  report.innerHTML='<b>Media por jugador</b> · '+Math.round(total/(players*100))+' notas · '+Math.round(count/(players*100))+' obstáculos<br>'+turns.length+' giros · '+decks.length+' plataformas altas'+(zones.length?' · Gravedad variable':'')
- level=initial;song=old;lanes=originalL;turns=turn;decks=deck;zones=zone
+ circuits=oldCircuits;bursts=oldBursts;level=initial;song=old;lanes=originalL;turns=turn;decks=deck;zones=zone
  }
  el.oninput=()=>{$('label b').textContent=el.value};el.onchange=()=>{endPreview();study()};study()
  ;Array.from({length:100},(_,j)=>j).forEach((i,pos)=>{let w=worlds[i]
@@ -754,7 +804,7 @@ function brief(){
  screen('brief','<span class="tag">'+(practice?'Ensayo':'Nivel '+String(level).padStart(2,'0')+' / 100')+'</span><h2>'+song.w.title+'</h2><small>'+song.style[0]+' · '+song.w.bpm+' BPM · 60 s</small>')
  let d=row()
  lanes.forEach(L=>{let i=L.i,b=button('',()=>{chosen[i]=(chosen[i]+1)%skins.length;paint()},'skin');function paint(){let sk=skins[chosen[i]];b.innerHTML='J'+(i+1)+' · '+song.band[L.part]+'<br>'+L.N.length+' notas';b.append(creatureArt(sk).cloneNode());b.lastChild.getContext('2d').drawImage(creatureArt(sk),0,0);b.insertAdjacentHTML('beforeend','‹ '+sk.name+' ›')}paint();d.append(b)})
- box.insertAdjacentHTML('beforeend','<p>'+(players===2?'Arriba · W / S　 Abajo · ↑ / ↓<br>Tocad vuestra mitad. Si uno cae, paráis los dos.':'Mantén pulsado para saltar alto.<br>Desliza hacia abajo para caer.')+'<br>Vuelve a pulsar en el aire para el doble salto.<br>Supera el 75 % · Control a los 30 s<br>'+(practice?'Ensayo libre':lives+' ♥ · Cada choque cuesta una vida')+'</p>')
+ box.insertAdjacentHTML('beforeend','<p>'+(players===2?'Arriba · W / S　 Abajo · ↑ / ↓<br>Tocad vuestra mitad. Si uno cae, paráis los dos.':'Mantén pulsado para saltar alto.<br>Desliza para bajar y toca para volver a subir.')+'<br>Vuelve a pulsar en el aire para el doble salto.<br>Supera el 75 % · Control a los 30 s<br>'+(practice?'Ensayo libre':lives+' ♥ · Cada choque cuesta una vida')+'</p>')
  if(players===1){
    const choices=document.createElement('div')
    choices.style='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0'
@@ -872,11 +922,70 @@ function disc(g,x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,tau);g.fi
 function aura(g,x,y,r,color){let l=g.createRadialGradient(x,y,0,x,y,r);l.addColorStop(0,color);l.addColorStop(1,'transparent');g.fillStyle=l;g.fillRect(x-r,y-r,2*r,2*r)}
 function gradient(g,h,...a){let l=g.createLinearGradient(0,0,0,h);a.forEach((v,i)=>l.addColorStop(i/(a.length-1),v));return l}
 let orbs=[]
-function parallax(t,h){
+let lights=[],meters=[]
+const quietSky=window.matchMedia('(prefers-reduced-motion: reduce)')
+function skyMusic(t,h,L){
+ const now=state==='play'?ac.currentTime:zero+t
+ lights=lights.filter(e=>now-e.at<2)
+ let bass=0,attack=0,pitch=0,weight=0,drum=0
+ const hits=[]
+ for(const e of lights){
+   const age=now-e.at
+   if(age<0)continue
+   const power=e.power*Math.exp(-age*4)
+   if(e.ch===2)bass=Math.max(bass,power)
+   if(e.ch===5)drum=Math.max(drum,power)
+   if(e.ch===0||e.ch===channels[L.part]){
+     const w=e.power*Math.exp(-age*8)*(e.ch===0?1:.55)
+     pitch+=w*clamp((e.n-(e.ch===2?31:54))/28);weight+=w
+     attack=Math.max(attack,power)
+   }
+   if(e.hit&&age<.84)hits.push([e,age])
+ }
+ const energy=i=>{
+   if(mute||state!=='play'||!meters[i])return 0
+   let [an,data]=meters[i];an.getFloatTimeDomainData(data)
+   let sum=0;for(let v of data)sum+=v*v
+   return clamp(Math.sqrt(sum/data.length)*10)
+ }
+ const intensity=quietSky.matches?.33:1
+ bass=clamp(bass*.82+energy(2)*.64)*intensity
+ const lead=clamp(attack*.74+energy(0)*.68)*intensity
+ const height=(pitch+.013)/(weight+.026)
+ const hue=song.style[2]+(height-.5)*95
+ c.save();c.globalCompositeOperation='lighter'
+ const mid=h*(.36+(.5-height)*.16*intensity)
+ for(let j=0;j<3;j++){
+   let edge=[],phase=t*(.84+j*.17)+j*1.1+song.id
+   for(let k=0;k<=64;k++){
+     const x=k/64,y=mid+h*((j-1)*.025+(.025+.042*lead)*Math.sin(7*x+phase)+.014*Math.sin(16*x-phase))
+     edge.push([x*W,y])
+   }
+   let grad=c.createLinearGradient(0,mid-h*.2,0,mid+h*.08)
+   const tone='hsla('+(hue+j*32)+',90%,60%,'
+   grad.addColorStop(0,tone+'0)');grad.addColorStop(.64,tone+(.044+lead*.14)+')');grad.addColorStop(1,tone+'.015)')
+   path(c,[[0,mid-h*.2],...edge,[W,mid-h*.2]],grad)
+   path(c,edge,null,tone+(.1+.34*lead)+')',.85+lead)
+ }
+ if(!quietSky.matches)for(let [e,age] of hits){
+   const x=W*(.12+.76*((e.n*17+e.ch*3)%29)/29),y=h*(.15+.25*(1-e.n/100))
+   c.globalAlpha=(1-age/.84)**2
+   const color=colors[channels.indexOf(e.ch)]||'#beffef'
+   aura(c,x,y,Math.min(W,h)*(.085+age*.16),color+'99')
+   for(let j=0;j<9;j++){
+     let a=tau*j/9+e.n,r=(.018+age*.14)*Math.min(W,h)
+     disc(c,x+r*Math.cos(a),y+r*Math.sin(a)-age*h*.05,1.9-age,color)
+   }
+ }
+ c.restore()
+ return {bass,drum:drum*intensity,lead}
+}
+function parallax(t,h,L){
+ const {bass,drum,lead}=skyMusic(t,h,L)
  const offset=dist(t),beat=Math.exp(-6*(t%song.B)/song.B)
  for(let [x,y] of stars){
  let z=1+(x%3),xx=((x-offset*z*.93)%W+W)%W
- disc(c,xx,y,.54+z*.2,'#eeffffcc')
+ disc(c,xx,y,.54+z*.2+drum*1.42+lead*.54,'#eeffffcc')
  }
  for(let [j,{sprite,r}] of orbs.entries()){
    let age=t-j*20
@@ -886,7 +995,10 @@ function parallax(t,h){
    let x=W*(.75-age*.017+arrive*.69-leave*.78),y=h*(.277+.035*Math.sin(t*.28+j))-.23*hill(t)*r
    c.save();c.translate(x,y)
    c.globalAlpha=clamp(1-arrive-leave)
-   aura(c,0,0,r*(2+.1*beat),['#3afaff50','#ff7a5855','#df86ff50'][j])
+   aura(c,0,0,r*(2+.69*bass+.28*lead),['#3afaff50','#ff7a5855','#df86ff50'][j])
+   c.save();c.globalAlpha*=bass*.8
+   c.beginPath();c.arc(0,0,r*(1.015+.25*(1-bass)),0,tau);c.strokeStyle='#a1faff';c.lineWidth=1.6;c.stroke();c.restore()
+   c.scale(1+.045*bass,1+.045*bass)
    c.rotate(.012*t);c.drawImage(sprite,-r*2.35,-r*2.35,r*4.7,r*4.7);c.restore()
  }
  for(let j=0;j<28;j++){
@@ -1067,7 +1179,7 @@ function view(L,h){
  let startX=W*.5-.275*along*cos-2.27*u*sin,startY=h*.5-.275*along*sin+2.27*u*cos
  startX=clamp(startX,u*1.5,W-u*1.5);startY=clamp(startY,Math.min(h*.36,68),h-u*1.8)
  c.save();c.translate(0,online?0:i*h);c.beginPath();c.rect(0,0,W,h);c.clip();c.drawImage(sky,0,0,W,h)
- parallax(t,h)
+ parallax(t,h,L)
  let area=zone(t)
  c.fillStyle=area==='Agua'?'#00549866':'#04061b38';c.fillRect(0,0,W,h)
  if(area)for(let j=0;j<38;j++)disc(c,j*137%W,h-(t*32+j*57)%h,1+j%4,'#afffff55')
@@ -1075,53 +1187,144 @@ function view(L,h){
  text(song.w.title,W/2,104,19,'#fff','center')
  text(song.style[0].toUpperCase()+'   /   '+song.w.bpm+' BPM',W/2,127,11,col,'center')
 }
- c.save();c.translate(startX,startY);c.rotate(a)
- let p=[],span=Math.min(14,along/sx/v*1.35)
- for(let k=t-span;k<=t+span;k+=span/85)p.push([X(k),Y(k)])
- path(c,[...p,[p.at(-1)[0],h+W],[p[0][0],h+W]],'#060921d9')
- c.save();c.clip();c.rotate(-a);c.translate(-startX,-startY);landscape(t,h);c.restore()
- for(let j=0;j<5;j++)path(c,p.map(([x,y])=>[x,y-j*u*.76]),null,j?col+'60':col,j?1.35:3)
- for(let k=Math.floor((t-span)/song.B);k*song.B<t+span;k++){let x=X(k*song.B),y=Y(k*song.B);path(c,[[x,y],[x,y+u*(k%4?.21:.58)]],null,col+'92',2)}
- function launch(t){let x=X(t),y=Y(t);path(c,[[x-.35*u,y-4],[x,y-.45*u-4],[x+.35*u,y-4]],'#ffce6a','#fff2bc',1)}
- for(let [b,e] of decks){let r=[];for(let j=0;j<=60;j++){let q=b+(e-b)*j/60;r.push([X(q),Y(q)-2*u])}path(c,r,null,'#ffb457',5);launch(b-.58)}
+ const loop=circuits.find(q=>t>=q.a-1.42&&t<=q.b+1.42)
+ const blend=loop?smooth(1-Math.max(loop.a-t,t-loop.b,0)/1.42):0
+ const twice=loop?.shape===3
+ const radius=Math.min(W*(twice?.231:.337),h*(h<350?.246:.277))
+ const ru=Math.min(43,radius*.224)
+ const width=radius*(twice?.92:loop?.shape===1?1.26:loop?.shape===2?.86:1)
+ const drift=radius*(twice?1.76:.18)
+ const cx=W*.5,cy=h*.54+radius
+ const run=loop?dist(loop.b)-dist(loop.a):1,entry=loop?dist(loop.a):0
+ const ground=dist(t),drive=impulse(t)
+ const meter=u+(ru-u)*blend
+ const amber='#ffca66'
+ // The rail, staff, particles and runner all share a projection of the same travel coordinate.
+ function point(b,z=0){
+   const dx=dist(b)-ground,dy=Y(b)-u*z
+   const x=startX+sx*dx*cos-dy*sin,y=startY+sx*dx*sin+dy*cos
+   if(!blend)return [x,y]
+   const f=(dist(b)-entry)/run,p=clamp(f),angle=tau*p*(twice?2:1)
+   const sn=Math.sin(angle),cs=Math.cos(angle)
+   const aspect=loop.shape===2?.36:loop.shape===1?-.22:0
+   let rx=cx+width*sn+(p-.5)*drift+aspect*radius*(1-cs)+(f-p)*(width*tau*(twice?2:1)+drift)
+   let ry=cy-radius*(1-cs)
+   const vx=width*cs+aspect*radius*sn+drift/(tau*(twice?2:1)),vy=-radius*sn
+   const scale=ru*z/Math.hypot(vx,vy)
+   rx+=vy*scale;ry-=vx*scale
+   return [x+blend*(rx-x),y+blend*(ry-y)]
+ }
+ if(drive>0){
+   c.save();c.globalAlpha=.55*drive/4
+   for(let j=0;j<39;j++){
+     let x=(W+140)*(1-((ground*(.057+j%4*.019)+j*.371)%1)),y=h*(.12+(j*.618)% .77)
+     path(c,[[x,y],[x+(24+13*(j%6)),y]],null,j%3?'#3effdd77':'#fff7b5',j%3?1:1.75)
+   }
+   c.restore()
+ }
+ let span=Math.min(14,along/sx/v*1.35)
+ let from=t-span,to=t+span
+ if(loop){from=Math.min(from,loop.a-2);to=Math.max(to,loop.b+2)}
+ const steps=loop?260:Math.min(290,Math.ceil(span*57))
+ const rail=[],staff=[[],[],[],[],[]]
+ for(let j=0;j<=steps;j++){
+   const k=from+(to-from)*j/steps
+   const z=L.ideal(k)+.54
+   rail.push(point(k))
+   for(let n=0;n<5;n++)staff[n].push(point(k,z+(n-2)*staffStep*2))
+ }
+ c.save()
+ if(blend<1){
+   c.globalAlpha=1-blend
+   path(c,[...rail,point(to,-(h+W)/u*2),point(from,-(h+W)/u*2)],'#060921d9')
+   c.save();c.clip();landscape(t,h);c.restore()
+ }
+ c.restore()
+ if(blend){
+   c.save();c.globalAlpha=blend
+   path(c,rail,null,'#0c1539',ru*1.36)
+   path(c,rail,null,'#a073ff66',ru*.8)
+   c.globalAlpha=blend*.85
+   for(let j=0;j<(twice?32:20);j++){
+     const k=loop.a+(loop.b-loop.a)*j/(twice?32:20),xy=point(k,-.34)
+     disc(c,...xy,2.1,k<t?'#fff5b5':'#956cff')
+   }
+   c.restore()
+ }
+ path(c,rail,null,col+'42',6)
+ path(c,rail,null,col,1.9)
+ for(let j=0;j<5;j++)path(c,staff[j],null,col+(j===2?'a4':'75'),j===2?1.23:.86)
+ for(let k=Math.floor(from/song.B);k*song.B<to;k++){
+   let b=k*song.B;path(c,[point(b),point(b,k%4?-.16:-.35)],null,col+'92',1.55)
+ }
+ function launch(b){let [x,y]=point(b);c.save();c.translate(x,y);c.rotate(a);path(c,[[-.35*u,-4],[0,-.45*u-4],[.35*u,-4]],'#ffce6a','#fff2bc',1);c.restore()}
+ for(let [b,e] of decks){
+   if(e<from||b>to||blend===1)continue
+   let r=[];for(let j=0;j<=60;j++)r.push(point(b+(e-b)*j/60,2))
+   path(c,r,null,'#ffb45744',10);path(c,r,null,amber,4)
+   launch(b-.58)
+   if(t>b&&t<e-.7&&!L.deck&&L.z<.4){
+     let [x,y]=point(t+.18,1.46);path(c,[[x-6,y+3],[x,y-3],[x+6,y+3]],null,amber,2.5)
+   }
+ }
+ for(const q of bursts)if(t>q.a-span&&t<q.a+.22){
+   for(let j=0;j<3;j++){
+     const [x,y]=point(q.a+.06*j,-.58)
+     c.save();c.translate(x,y);c.rotate(a)
+     path(c,[[-.2*u,-.26*u],[.12*u,0],[-.2*u,.26*u]],null,'#65ffac',3);c.restore()
+   }
+ }
  for(let o of L.H)if(Math.abs(o.t-t)<span){
- if(!o.h.air&&!o.h.pad)launch(o.start)
- if(o.h.pad)object(o,X(o.start),Y(o.start),u,sx)
- else object(o,X(o.t),Y(o.t),u,sx)
+   if(!o.h.air&&!o.h.pad)launch(o.start)
+   const k=o.h.pad?o.start:o.t
+   let [x,y]=point(k)
+   c.save();c.translate(x,y);c.rotate(a);object(o,0,0,u,sx);c.restore()
  }
- if(t>54)for(let j=0;j<4;j++){c.beginPath();c.ellipse(X(60),Y(60)-1.8*u,u*(.35+.11*j),u*(1.6+.2*j),0,0,tau);c.strokeStyle=col;c.lineWidth=3;c.stroke()}
- for(let n of L.N)if(n.t>=t-.23&&n.t<t+span){
- let x=X(n.t),k=clamp(sx*.031,.43,1.24)
- const drawHead=(z,size)=>{
-   if(n.hit&&n.picked===z)return
-   c.save();c.globalAlpha=clamp(1+Math.min(0,x/sx+reachX)/1.05)
-   c.translate(x,Y(n.t)-u*(z+.54));c.rotate(-a);note(c,col,size);c.restore()
+ if(t>54)for(let j=0;j<4;j++){c.beginPath();c.ellipse(...point(60,1.8),u*(.35+.11*j),u*(1.6+.2*j),a,0,tau);c.strokeStyle=col;c.lineWidth=3;c.stroke()}
+ for(let n of L.N)if(!n.hit&&n.t>=t-.23&&n.t<to){
+   let k=clamp(meter*.022,.43,1.1)
+   const drawHead=(z,size)=>{
+     let [x,y]=point(n.t,z+.54)
+     if(x< -25||x>W+25||y<0||y>h)return
+     c.save();c.globalAlpha=clamp(1+Math.min(0,dist(n.t)-ground+reachX)/1.05)
+     if(loop&&n.t>loop.b)c.globalAlpha*=1-blend*(1-smooth(((t-loop.a)/(loop.b-loop.a)-.42)*4))
+     c.translate(x,y)
+     if(Math.abs(n.written.delta)===6){
+       const [ax,ay]=point(n.t+.001,z+.54)
+       c.save();c.rotate(Math.atan2(ay-y,ax-x));path(c,[[-11*size,0],[11*size,0]],null,'#ebffff',1.25);c.restore()
+     }
+     c.save();c.translate(2*size,-4*size);note(c,col,size);c.restore()
+     if(n.written.sharp)text('#',-10*size,4*size,Math.max(8,11*size),'#fff','right')
+     if(n.written.oct)text(n.written.oct>0?'↑':'↓',5*size,-17*size,Math.max(8,11*size),amber,'center')
+     c.restore()
+   }
+   drawHead(n.z,k);if(n.alt)drawHead(n.low,k*.8)
  }
- drawHead(n.z,k)
- if(n.alt)drawHead(n.low,k*.8)
- }
- let py=Y(t)-(L.z+.54)*u
- if(state==='play'){L.trail.push([t,py]);L.trail=L.trail.filter(([b])=>b>t-.29)}
- for(let [b,y] of L.trail){let k=clamp(1-(t-b)/.29);c.globalAlpha=k*.64;disc(c,X(b),y,k*.36*u,col)}
+ const player=point(t,L.z+.54)
+ if(state==='play'){L.trail.push([t,L.z]);L.trail=L.trail.filter(([b])=>b>t-.29)}
+ for(let [b,y] of L.trail){let k=clamp(1-(t-b)/.29);c.globalAlpha=k*.64;disc(c,...point(b,y+.54),k*.36*meter,drive?'#69ffad':col)}
  c.globalAlpha=1
  if(t-L.boost<.36){
- let q=(t-L.boost)/.36
- c.save();c.globalAlpha=1-q;c.lineWidth=2.6;c.strokeStyle=col
- c.beginPath();c.ellipse(0,py+u*(.5+q),u*(.4+q),u*(.12+q*.24),0,0,tau);c.stroke()
- c.restore()
+   let q=(t-L.boost)/.36
+   c.save();c.globalAlpha=1-q;c.lineWidth=2.6;c.strokeStyle=col
+   c.beginPath();c.ellipse(...point(t,L.z-q),meter*(.4+q),meter*(.12+q*.24),a,0,tau);c.stroke();c.restore()
  }
- let sk=skins[chosen[i]];aura(c,0,py,1.4*u,col+'aa');c.save();c.translate(0,py);c.rotate(-a+dist(t)/.59);c.drawImage(creatureArt(sk),-.66*u,-.66*u,u*1.32,u*1.32);c.restore()
- c.restore()
+ let sk=skins[chosen[i]];aura(c,...player,1.4*meter,col+'aa');c.save();c.translate(...player);c.rotate(ground/.59);c.drawImage(creatureArt(sk),-.66*meter,-.66*meter,meter*1.32,meter*1.32);c.restore()
  L.fx=L.fx.filter(f=>f.t>t-.48)
  for(let f of L.fx){
- let k=(t-f.t)/.48,y=Y(f.t)-(f.z+.5)*u,x=startX-y*sin,z=startY+y*cos
- c.globalAlpha=1-k;aura(c,x,z,u*(1+k*2),col+'aa')
- for(let j=0;j<10;j++)disc(c,x+u*k*1.65*Math.cos(j*2.4),z+u*k*1.65*Math.sin(j*2.4),2,col)
- if(k<.78){
- const label=['Do','Do♯','Re','Mi♭','Mi','Fa','Fa♯','Sol','Sol♯','La','Si♭','Si'][f.n%12]
- text(label,x+14,z-2.6*k*u-5,12,'white')
+   let k=(t-f.t)/.48,[x,z]=point(f.t,f.z+.54)
+   c.globalAlpha=1-k;aura(c,x,z,meter*(1+k*2),col+'aa')
+   for(let j=0;j<10;j++)disc(c,x+meter*k*1.65*Math.cos(j*2.4),z+meter*k*1.65*Math.sin(j*2.4),2,col)
+   if(k<.78){
+     const label=['Do','Do♯','Re','Mi♭','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'][f.n%12]
+     text(label,x+14,z-2.6*k*meter-5,12,'white')
+   }
+   c.save();c.translate(x,z-2.6*k*meter);note(c,'#ffffff',1-k*.53);c.restore();c.globalAlpha=1
  }
- c.save();c.translate(x,z-2.6*k*u);note(c,'#ffffff',1-k*.53);c.restore();c.globalAlpha=1
+ if(drive>.01||loop&&blend>.3){
+   const label=drive?'»  TURBO  +'+Math.round(100*drive/(speed(t)-drive))+' %':twice?'DOBLE LOOPING':'LOOPING'
+   const y=h>520?h*.24:Math.min(h-50,74)
+   text(label,W/2,y,12,drive?'#80ffb3':amber,'center')
  }
  if(flash&&t-flash<1.5){
  let k=(t-flash)/1.5;c.globalAlpha=1-k;c.fillStyle=col+'35';c.fillRect(0,0,W,h)
@@ -1268,7 +1471,7 @@ function failure(msg){
  box.querySelector('p').textContent=msg;btn('Volver a online',()=>network());btn('Inicio',home,'minor')
 }
 function network(code=''){
- screen('online','<span class="tag">Online v8 · Hasta 4</span><h2>Toca en grupo</h2><p>Cada jugador interpreta una pista. Si alguien choca, todos paráis y el anfitrión reinicia.</p>')
+ screen('online','<span class="tag">Online v9 · Hasta 4</span><h2>Toca en grupo</h2><p>Cada jugador interpreta una pista. Si alguien choca, todos paráis y el anfitrión reinicia.</p>')
  btn('Crear partida',createMenu)
  let r=row();r.append(button('Buscar partida',()=>connect({type:'list'})))
  box.insertAdjacentHTML('beforeend','<form class="row"><input aria-label="Código de sala" placeholder="Código de 6 cifras" inputmode="numeric" maxlength="6" required pattern="[0-9]{6}"><button>Entrar</button></form>')
@@ -1324,7 +1527,7 @@ function connect(payload){
  if(ws!==socket)return
  let m=JSON.parse(e.data);lastSeen=performance.now()
  if(m.type==='hello'){
- if(m.protocol!==8)return failure('Versiones distintas. Espera al despliegue de Render y recarga el juego en todos los dispositivos.')
+ if(m.protocol!==9)return failure('Versiones distintas. Espera al despliegue de Render y recarga el juego en todos los dispositivos.')
  hello=true;attempt=0;ping();for(let j=1;j<6;j++)setTimeout(ping,110*j);transmit(payload.type,payload);return
  }
  if(m.type==='pong')return measure(m)
@@ -1466,7 +1669,12 @@ function miniatures(groupSize){
  let u=h*.104,base=h*.83
  text('J'+(i+1)+' '+instruments()[i],6,13,w<117?9:11,col)
  text(Math.floor(100*l.count/totalFor(l.i))+'%',w-6,13,10,'white','right')
- for(let j=0;j<5;j++)path(c,[[0,base-j*u*.76],[w,base-j*u*.76]],null,j?col+'33':col)
+ path(c,[[0,base],[w,base]],null,col)
+ for(let j=-2;j<=2;j++){
+   let rail=[]
+   for(let q=0;q<42;q++){let dt=(q/41-.19)/.48;rail.push([w*q/41,base-(l.ideal(t+dt)+.54+2*j*staffStep)*u])}
+   path(c,rail,null,col+'55')
+ }
  for(let n of l.N)if(n.t>t&&n.t<t+2)disc(c,w*(.19+(n.t-t)*.48),base-(n.z+.5)*u,2,col)
  for(let o of l.H)if(o.t>t&&o.t<t+2){c.fillStyle=o.h.pad?'#4effb4':'#ff5169';c.fillRect(w*(.19+(o.t-t)*.48),base-(o.h.air?2.45:1.2)*u,u,u)}
  let r=Math.min(w*.095,h*.14);c.drawImage(creatureArt(skins[room.skins[i]]||skins[i%3]),w*.19-r,base-2*r-u*z,r*2,r*2)
