@@ -7,12 +7,12 @@ const html = readFileSync(__dirname+'/index.html');
 const server = http.createServer((req,res)=>{
   res.setHeader('Cache-Control','no-store');
   const path=req.url.split('?')[0];
-  if(path==='/health')return res.end('RUNSIC online v13');
+  if(path==='/health')return res.end('RUNSIC online v15');
   if(path!=='/'&&path!=='/index.html'){res.writeHead(404);return res.end()}
   res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);
 });
 const wss=new WebSocketServer({server,path:'/play',maxPayload:28500,perMessageDeflate:false});
-const rooms=new Map(),protocol=13;
+const rooms=new Map(),protocol=15;
 const send=(s,data)=>{if(s?.readyState===1)s.send(JSON.stringify(data))};
 const present=r=>r.p.filter(p=>p?.s);
 const active=r=>present(r).filter(p=>p.live);
@@ -113,7 +113,7 @@ function finish(r){
   const ok=ratio>.75,bonus=ok&&[5,20,50,75].includes(r.level);
   const earned=group.reduce((a,p)=>a+p.done*100,0);
   if(ok){r.points+=earned;if(bonus)r.lives++}else r.lives--;
-  r.result={counts,totals,ok,earned,bonus,reward:ratio>.90,sol:r.p.map(()=>null),quizUntil:r.p.map(()=>0)};r.run++;
+  r.result={counts,totals,ok,earned,bonus,reward:ratio>.90,sol:r.p.map(()=>null),tries:r.p.map(()=>0),quizUntil:r.p.map(()=>0)};r.run++;
   r.stage=!r.lives||ok&&r.level===101?'final':'result';
   r.from=0;r.checkpoint=null;
   for(const p of present(r))p.live=false;
@@ -187,15 +187,17 @@ function handle(s,m){
   if(m.type==='leave'){detach(s,true);return s.close()}
   if(['quizOpen','quizCancel','quizAnswer'].includes(m.type)){
     const q=r.result
-    if(m.run!==r.run||!q?.ok||q.counts[i]==null||q.sol[i]!=null)return
+    if(m.run!==r.run||!q||q.counts[i]==null||q.tries[i]>=2||q.sol[i]===100*challenge13(r.order[r.level-1],r.level,i).length)return
     if(m.type==='quizOpen'){
       if(!q.quizUntil[i])q.quizUntil[i]=Date.now()+63000
     }else if(m.type==='quizCancel')q.quizUntil[i]=0
     else{
       const notes=challenge13(r.order[r.level-1],r.level,i)
-      if(q.quizUntil[i]<Date.now()||!Array.isArray(m.answer)||m.answer.length!==notes.length||!m.answer.every(x=>Number.isInteger(x)&&x>=0&&x<7))return
-      q.quizUntil[i]=0;q.sol[i]=grade13(notes,m.answer)
-      q.earned+=q.sol[i];r.points+=q.sol[i]
+      if(m.attempt!==q.tries[i]+1||q.quizUntil[i]<Date.now()||!Array.isArray(m.answer)||m.answer.length!==notes.length||!m.answer.every(x=>Number.isInteger(x)&&x>=0&&x<7))return
+      const best=Math.max(q.sol[i]||0,grade13(notes,m.answer)),delta=best-(q.sol[i]||0)
+      q.tries[i]++;q.sol[i]=best
+      if(q.tries[i]===2||best===notes.length*100)q.quizUntil[i]=0
+      q.earned+=delta;r.points+=delta
     }
     sync(r);return
   }
